@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arcade Hub — Pick Your Game</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131824;
+      --panel-hover: #1a2233;
+      --border: #253047;
+      --text: #f3f6fc;
+      --muted: #94a3b8;
+      --accent-a: #38bdf8;
+      --accent-b: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(56, 189, 248, 0.12), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(250, 204, 21, 0.11), transparent 45%),
+        var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1.25rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 860px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.25rem;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-a);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      margin-bottom: 0.85rem;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.5rem;
+    }
+
+    p.subtitle {
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-decoration: none;
+      color: inherit;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.6rem;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .card:hover,
+    .card:focus-visible {
+      transform: translateY(-4px);
+      background: var(--panel-hover);
+      outline: none;
+    }
+
+    .card.parabolla:hover,
+    .card.parabolla:focus-visible {
+      border-color: var(--accent-a);
+      box-shadow: 0 14px 32px rgba(56, 189, 248, 0.16);
+    }
+
+    .card.banana:hover,
+    .card.banana:focus-visible {
+      border-color: var(--accent-b);
+      box-shadow: 0 14px 32px rgba(250, 204, 21, 0.15);
+    }
+
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.1rem;
+    }
+
+    .icon-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+
+    .parabolla .icon-box {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent-a);
+    }
+
+    .banana .icon-box {
+      background: rgba(250, 204, 21, 0.14);
+      color: var(--accent-b);
+    }
+
+    .key-hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.25rem 0.55rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .card h2 {
+      font-size: 1.35rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.5;
+      margin-bottom: 1.5rem;
+    }
+
+    .play-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      width: 100%;
+      padding: 0.8rem 1rem;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      transition: filter 0.15s ease;
+    }
+
+    .parabolla .play-btn {
+      background: var(--accent-a);
+      color: #06131d;
+    }
+
+    .banana .play-btn {
+      background: var(--accent-b);
+      color: #1c1603;
+    }
+
+    .card:hover .play-btn {
+      filter: brightness(1.06);
+    }
+
+    footer {
+      margin-top: 2rem;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    footer kbd {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.15rem 0.45rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="badge">HTML5 Arcade</div>
+      <h1>Choose Your Game</h1>
+      <p class="subtitle">Select a title below to launch straight into the action.</p>
+    </header>
+
+    <section class="grid" aria-label="Game selection">
+      <a class="card parabolla" href="./parabolla-projectile/index.html" id="game-parabolla">
+        <div>
+          <div class="top-row">
+            <div class="icon-box" aria-hidden="true">↗</div>
+            <span class="key-hint">Key: 1</span>
+          </div>
+          <h2>Parabolla projectile</h2>
+          <p>Dial in your launch angle and velocity, account for gravity, and nail the parabolic trajectory.</p>
+        </div>
+        <span class="play-btn">Launch Parabolla projectile →</span>
+      </a>
+
+      <a class="card banana" href="./kris-get-the-banana/index.html" id="game-banana">
+        <div>
+          <div class="top-row">
+            <div class="icon-box" aria-hidden="true">🍌</div>
+            <span class="key-hint">Key: 2</span>
+          </div>
+          <h2>Kris, get the banana!</h2>
+          <p>Stay sharp, dodge obstacles, and grab that potassium prize before it slips away.</p>
+        </div>
+        <span class="play-btn">Launch Kris, get the banana! →</span>
+      </a>
+    </section>
+
+    <footer>
+      Tip: Press <kbd>1</kbd> or <kbd>2</kbd> on your keyboard for a quick start.
+    </footer>
+  </main>
+
+  <script>
+    document.addEventListener("keydown", (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const tag = event.target.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+
+      if (event.key === "1") {
+        window.location.href = document.getElementById("game-parabolla").href;
+      } else if (event.key === "2") {
+        window.location.href = document.getElementById("game-banana").href;
+      }
+    });
+  </script>
+</body>
+</html>
