@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>TEAM HOMIE // NEON MOST WANTED 3D</title>
+<title>KRIS, GET THE BANANA! // CYBER HIGHWAY 3D</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
   body, html { width: 100%; height: 100%; overflow: hidden; background: #070510; font-family: 'Segoe UI', system-ui, sans-serif; touch-action: none; }
@@ -14,10 +14,11 @@
   }
 
   #ui { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; padding: 10px; z-index: 2; }
+  .hud-top-wrap { display: flex; flex-direction: column; gap: 5px; }
   .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px; color: #fff; text-shadow: 0 2px 8px rgba(0,255,255,0.45); flex-wrap: wrap; }
-  .stat-box { background: rgba(10, 12, 28, 0.86); border: 1px solid rgba(0, 243, 255, 0.5); border-radius: 9px; padding: 5px 8px; min-width: 56px; }
+  .stat-box { background: rgba(10, 12, 28, 0.86); border: 1px solid rgba(0, 243, 255, 0.5); border-radius: 9px; padding: 5px 8px; min-width: 52px; }
   .label { font-size: 8px; letter-spacing: 1px; color: #00f3ff; text-transform: uppercase; font-weight: 700; }
-  .val { font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .val { font-size: 14px; font-weight: 900; font-variant-numeric: tabular-nums; }
 
   .hud-btn {
     pointer-events: auto;
@@ -25,29 +26,110 @@
     border: 2px solid #ffe600;
     color: #ffe600;
     border-radius: 9px;
-    padding: 5px 8px;
-    font-size: 11px;
+    padding: 5px 7px;
+    font-size: 10px;
     font-weight: 900;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.5px;
     cursor: pointer;
     text-align: center;
   }
   .hud-btn:active { transform: scale(0.94); }
   .hud-btn small { display: block; font-size: 8px; color: #00f3ff; margin-top: 1px; }
 
-  .bar-wrap { width: 68px; height: 8px; background: rgba(255,255,255,0.15); border-radius: 4px; overflow: hidden; margin-top: 3px; border: 1px solid rgba(255,255,255,0.25); }
+  .bar-wrap { width: 62px; height: 8px; background: rgba(255,255,255,0.15); border-radius: 4px; overflow: hidden; margin-top: 3px; border: 1px solid rgba(255,255,255,0.25); }
   #nitro-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #ff007f, #00f3ff); }
   #fuel-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #ff5500, #00ff88); }
 
+  /* INTERACTIVE LIVE CHALLENGE STRIP AT MIDDLE BOTTOM */
+  #challenge-strip {
+    position: fixed;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    pointer-events: auto;
+    cursor: pointer;
+    background: rgba(12, 14, 34, 0.92);
+    border: 1.5px solid rgba(255, 230, 0, 0.8);
+    border-radius: 9px;
+    padding: 4px 9px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 185px;
+    z-index: 6;
+    transition: transform 0.15s, border-color 0.2s;
+  }
+  #challenge-strip:active { transform: translateX(-50%) scale(0.97); }
+  #challenge-strip.urgent { border-color: #ff007f; box-shadow: 0 0 10px rgba(255,0,127,0.45); }
+  .chal-tag {
+    background: #ffe600;
+    color: #070510;
+    font-size: 9px;
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 5px;
+    letter-spacing: 0.7px;
+    flex-shrink: 0;
+  }
+  #challenge-strip.urgent .chal-tag { background: #ff007f; color: #fff; }
+  #chal-text {
+    font-size: 11px;
+    font-weight: 800;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #chal-prog {
+    font-size: 11px;
+    font-weight: 900;
+    color: #00ff88;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  #chal-timer {
+    font-size: 10px;
+    font-weight: 900;
+    color: #ff66b2;
+    background: rgba(255, 0, 127, 0.18);
+    padding: 1px 5px;
+    border-radius: 4px;
+    display: none;
+    flex-shrink: 0;
+  }
+
   #banner-alert {
-    position: absolute; top: 64px; left: 50%; transform: translateX(-50%);
+    position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
     background: rgba(0, 255, 136, 0.22); border: 1.5px solid #00ff88;
     color: #00ff88; font-size: 12px; font-weight: 900; letter-spacing: 1.2px;
     padding: 4px 14px; border-radius: 20px;
     display: none; pointer-events: none; white-space: nowrap;
   }
 
-  #popup { position: absolute; top: 24%; left: 50%; transform: translate(-50%, -50%); font-size: 22px; font-weight: 900; color: #ffe600; text-shadow: 0 0 12px #ff007f; opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; text-align: center; width: 92%; }
+  /* CORNER ACHIEVEMENT TOAST (TOP-RIGHT CORNER, ZERO VIEW OBSTRUCTION) */
+  #achv-toast {
+    position: fixed;
+    top: 94px;
+    right: 10px;
+    transform: translateX(120%);
+    background: linear-gradient(135deg, rgba(16, 12, 38, 0.94), rgba(8, 24, 40, 0.94));
+    border: 1.5px solid #ffe600;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6), 0 0 10px rgba(255, 230, 0, 0.3);
+    color: #fff;
+    padding: 6px 11px;
+    border-radius: 10px;
+    text-align: right;
+    opacity: 0;
+    transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+    z-index: 12;
+    max-width: 215px;
+  }
+  #achv-toast.show { opacity: 1; transform: translateX(0); }
+  #achv-toast small { display: block; color: #ffe600; font-size: 8px; font-weight: 900; letter-spacing: 1px; }
+  #achv-toast b { display: block; font-size: 12px; color: #00f3ff; margin-top: 1px; }
+
+  #popup { position: absolute; top: 27%; left: 50%; transform: translate(-50%, -50%); font-size: 20px; font-weight: 900; color: #ffe600; text-shadow: 0 0 12px #ff007f; opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; text-align: center; width: 92%; }
 
   .controls { display: flex; justify-content: space-between; align-items: flex-end; pointer-events: auto; padding-bottom: 8px; }
   .btn-group { display: flex; gap: 10px; align-items: flex-end; }
@@ -69,17 +151,17 @@
   .btn-brake { width: 58px; height: 62px; border-color: #ffaa00; color: #ffcc66; font-size: 12px; }
   .btn-brake.active { background: rgba(255, 170, 0, 0.45); color: #fff; }
 
-  /* SCROLLABLE PIT STOP SHOP MODAL */
-  #shop-modal {
+  /* MODALS (PIT STOP SHOP, ACHIEVEMENTS, CHALLENGES & ROADMAP) */
+  .modal-backdrop {
     position: absolute; inset: 0;
     background: rgba(6, 4, 18, 0.92);
     display: none; flex-direction: column; align-items: center; justify-content: center;
     color: #fff; padding: 14px; z-index: 15; pointer-events: auto;
     touch-action: pan-y;
   }
-  .shop-card {
+  .modal-card {
     position: relative;
-    width: 100%; max-width: 360px; max-height: 82vh;
+    width: 100%; max-width: 400px; max-height: 84vh;
     overflow-y: auto; -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
     background: #10142c; border: 2px solid #00ff88;
@@ -90,18 +172,18 @@
     display: flex; justify-content: space-between; align-items: center;
     margin-bottom: 6px;
   }
-  .shop-card h2 { color: #00ff88; font-size: 20px; letter-spacing: 1.2px; text-align: left; }
-  #top-close-btn {
+  .modal-card h2 { color: #00ff88; font-size: 18px; letter-spacing: 1.1px; text-align: left; }
+  .close-x-btn {
     background: rgba(255, 40, 80, 0.22);
     border: 1.5px solid #ff3355;
     color: #ff6680;
     border-radius: 8px;
     padding: 4px 10px;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 900;
     cursor: pointer;
   }
-  .shop-bal { color: #ffe600; font-size: 15px; font-weight: 900; margin-bottom: 12px; text-align: left; }
+  .shop-bal { color: #ffe600; font-size: 13px; font-weight: 900; margin-bottom: 10px; text-align: left; }
   .shop-item {
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
     background: rgba(255,255,255,0.06); border: 1px solid rgba(0, 243, 255, 0.35);
@@ -115,63 +197,327 @@
     cursor: pointer; min-width: 84px; flex-shrink: 0;
   }
   .buy-btn:disabled { background: #333; color: #777; cursor: not-allowed; }
-  #exit-shop-btn {
-    margin-top: 6px; width: 100%; padding: 12px;
+  .modal-primary-btn {
+    margin-top: 8px; width: 100%; padding: 11px;
     background: #00f3ff; color: #070510; border: none;
-    border-radius: 12px; font-size: 15px; font-weight: 900; letter-spacing: 1px; cursor: pointer;
+    border-radius: 12px; font-size: 14px; font-weight: 900; letter-spacing: 1px; cursor: pointer;
   }
 
+  /* TABS INSIDE CHALLENGE & ROADMAP MODAL */
+  .tab-bar {
+    display: flex; gap: 6px; margin-bottom: 12px;
+  }
+  .tab-btn {
+    flex: 1; padding: 7px 6px; border-radius: 9px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(0,243,255,0.35);
+    color: #8892b0; font-size: 11px; font-weight: 900; cursor: pointer;
+  }
+  .tab-btn.active {
+    background: #ffe600; color: #070510; border-color: #ffe600;
+  }
+
+  /* CHALLENGE CARDS */
+  .chal-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(0, 243, 255, 0.35);
+    border-radius: 11px; padding: 10px; margin-bottom: 8px; text-align: left;
+  }
+  .chal-card.active-chal {
+    background: rgba(255, 230, 0, 0.12);
+    border: 1.5px solid #ffe600;
+  }
+  .chal-card-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px;
+  }
+  .chal-card-head b { font-size: 13px; color: #fff; }
+  .chal-card.active-chal .chal-card-head b { color: #ffe600; }
+  .chal-pill {
+    font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 5px;
+    background: #00f3ff; color: #070510; flex-shrink: 0;
+  }
+  .chal-card p { font-size: 11px; color: #b8c2dc; margin-bottom: 6px; }
+  .chal-select-btn {
+    background: #00ff88; color: #070510; border: none; border-radius: 7px;
+    padding: 5px 10px; font-size: 10px; font-weight: 900; cursor: pointer;
+  }
+  .chal-select-btn:disabled { background: #2b3252; color: #8892b0; cursor: default; }
+
+  /* ROADMAP TIMELINE */
+  .roadmap-wrap {
+    position: relative;
+    padding-left: 22px;
+    text-align: left;
+  }
+  .roadmap-wrap::before {
+    content: '';
+    position: absolute;
+    left: 7px; top: 6px; bottom: 6px;
+    width: 3px;
+    background: linear-gradient(180deg, #00ff88, #00f3ff, #ff007f, #ffe600);
+    border-radius: 3px;
+  }
+  .rm-node {
+    position: relative;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 9px;
+  }
+  .rm-node::before {
+    content: '';
+    position: absolute;
+    left: -19px; top: 12px;
+    width: 11px; height: 11px;
+    border-radius: 50%;
+    background: #1a203c;
+    border: 2px solid #00f3ff;
+  }
+  .rm-node.reached {
+    background: rgba(0, 255, 136, 0.11);
+    border-color: #00ff88;
+  }
+  .rm-node.reached::before {
+    background: #00ff88;
+    box-shadow: 0 0 8px #00ff88;
+  }
+  .rm-node.next-target {
+    border-color: #ffe600;
+    background: rgba(255, 230, 0, 0.08);
+  }
+  .rm-node.next-target::before {
+    background: #ffe600;
+  }
+  .rm-top { display: flex; justify-content: space-between; align-items: center; }
+  .rm-km { font-size: 11px; font-weight: 900; color: #00f3ff; }
+  .rm-node.reached .rm-km { color: #00ff88; }
+  .rm-status { font-size: 9px; font-weight: 900; padding: 2px 6px; border-radius: 5px; background: rgba(0,0,0,0.4); color: #ffe600; }
+  .rm-title { font-size: 13px; font-weight: 900; color: #fff; margin: 2px 0; }
+  .rm-desc { font-size: 11px; color: #aab4d0; }
+
+  /* ACHIEVEMENT LIST ITEMS */
+  .achv-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 11px; padding: 9px 11px; margin-bottom: 8px; text-align: left;
+  }
+  .achv-item.unlocked {
+    background: rgba(255, 230, 0, 0.12);
+    border-color: #ffe600;
+  }
+  .achv-item b { display: block; font-size: 13px; color: #ccc; }
+  .achv-item.unlocked b { color: #ffe600; }
+  .achv-item span { font-size: 11px; color: #8892b0; }
+  .achv-badge {
+    font-size: 10px; font-weight: 900; padding: 4px 7px; border-radius: 6px;
+    background: #222842; color: #778; flex-shrink: 0;
+  }
+  .achv-item.unlocked .achv-badge {
+    background: #00ff88; color: #070510;
+  }
+
+  /* START / GAME OVER OVERLAY — FIXED VIEWPORT FIT SO RETRY BUTTON NEVER SUBMERGES */
   #overlay {
-    position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(18,12,42,0.78), rgba(5,4,14,0.94));
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    color: #fff; text-align: center; padding: 24px; pointer-events: auto; z-index: 20;
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(18,12,42,0.82), rgba(5,4,14,0.96));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    text-align: center;
+    padding: 16px;
+    pointer-events: auto;
+    z-index: 20;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
   }
-  h1 { font-size: 36px; font-weight: 900; letter-spacing: 2px; color: #00f3ff; text-shadow: 0 0 18px #ff007f; margin-bottom: 6px; }
-  .tag { font-size: 12px; letter-spacing: 3px; color: #ff007f; font-weight: bold; margin-bottom: 18px; }
+  .overlay-inner {
+    width: 100%;
+    max-width: 380px;
+    max-height: 94dvh;
+    overflow-y: auto;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  h1 {
+    font-size: clamp(22px, 6vw, 31px);
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    color: #ffe600;
+    text-shadow: 0 0 18px #00f3ff, 0 0 28px #ff007f;
+    margin-bottom: 6px;
+    line-height: 1.15;
+  }
+  .tag { font-size: 11px; letter-spacing: 2px; color: #00f3ff; font-weight: bold; margin-bottom: 10px; }
+  #overlay-desc {
+    color: #ddd;
+    font-size: 12px;
+    line-height: 1.4;
+    max-width: 330px;
+    margin-bottom: 14px;
+  }
+  #final-stats {
+    margin-bottom: 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #ffe600;
+    background: rgba(12, 16, 36, 0.85);
+    border: 1px solid rgba(0, 243, 255, 0.4);
+    border-radius: 12px;
+    padding: 10px 14px;
+    width: 100%;
+    display: none;
+  }
+  .overlay-btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    width: 100%;
+  }
   #start-btn {
-    padding: 16px 42px; font-size: 20px; font-weight: 900; letter-spacing: 2px;
-    color: #070510; background: #00f3ff;
-    border: none; border-radius: 50px; cursor: pointer;
+    padding: 13px 28px;
+    font-size: 17px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    color: #070510;
+    background: #ffe600;
+    box-shadow: 0 0 20px rgba(255, 230, 0, 0.45);
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    flex-shrink: 0;
   }
-  #final-stats { margin-bottom: 20px; font-size: 18px; line-height: 1.6; color: #ffe600; display: none; }
+  .secondary-pill-btn {
+    padding: 11px 18px;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #00f3ff;
+    background: rgba(16, 22, 48, 0.95);
+    border: 1.5px solid #00f3ff;
+    border-radius: 50px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* MANDATORY LANDSCAPE CHECK OVERLAY ON START */
+  #portrait-lock-banner {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(16, 10, 38, 0.97), rgba(5, 3, 14, 0.99));
+    z-index: 99;
+    color: #fff;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    pointer-events: auto;
+  }
+  #portrait-lock-banner.active-lock {
+    display: flex;
+  }
+  #portrait-lock-banner .rot-icon {
+    font-size: 52px;
+    color: #ffe600;
+    margin-bottom: 12px;
+    text-shadow: 0 0 18px rgba(255, 230, 0, 0.65);
+  }
+  #portrait-lock-banner b {
+    font-size: 19px;
+    color: #00f3ff;
+    letter-spacing: 1.2px;
+    display: block;
+    margin-bottom: 8px;
+  }
+  #portrait-lock-banner p {
+    font-size: 13px;
+    color: #cdd6f4;
+    max-width: 300px;
+    line-height: 1.45;
+    margin-bottom: 12px;
+  }
+  .lock-badge {
+    font-size: 11px;
+    font-weight: 900;
+    color: #ff66b2;
+    border: 1px solid #ff007f;
+    background: rgba(255, 0, 127, 0.14);
+    padding: 6px 12px;
+    border-radius: 999px;
+    letter-spacing: 0.8px;
+  }
+
+
+
+
 </style>
 </head>
 <body>
+<div id="portrait-lock-banner">
+  <div class="rot-icon">&#128241; &#10550;</div>
+  <b>TURN TO LANDSCAPE TO START</b>
+  <p>Rotate your phone horizontally into landscape mode to launch <b>KRIS, GET THE BANANA!</b> Starting in portrait is locked.</p>
+  <div class="lock-badge" id="orient-status-badge">ORIENTATION: PORTRAIT DETECTED</div>
+</div>
+
 
 <canvas id="game"></canvas>
 <div id="yt-bgm-wrap"></div>
 
 <div id="ui">
-  <div class="hud-top">
-    <div class="stat-box">
-      <div class="label">Bounty</div>
-      <div class="val" id="score">0</div>
+  <div class="hud-top-wrap">
+    <div class="hud-top">
+      <div class="stat-box">
+        <div class="label">Bounty</div>
+        <div class="val" id="score">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="label">Dist</div>
+        <div class="val" id="dist">0.00 km</div>
+      </div>
+      <div class="stat-box">
+        <div class="label" style="color:#ffe600;">Bananas</div>
+        <div class="val" id="bananas" style="color:#ffe600;">0</div>
+      </div>
+      <button class="hud-btn" id="cam-btn" type="button">CAM<small id="cam-mode">ROOF CAM</small></button>
+      <button class="hud-btn" id="bgm-btn" type="button" style="border-color:#ff007f; color:#ff66b2;">BGM<small id="bgm-status">AUTO</small></button>
+      
+      <div class="stat-box">
+        <div class="label" style="color:#00ff88;">Fuel</div>
+        <div class="bar-wrap"><div id="fuel-bar"></div></div>
+      </div>
+      <div class="stat-box">
+        <div class="label" style="color:#ff007f;">N2O</div>
+        <div class="bar-wrap"><div id="nitro-bar"></div></div>
+      </div>
+      <div class="stat-box" style="text-align:right;">
+        <div class="label">KM/H</div>
+        <div class="val" id="speed">0</div>
+      </div>
     </div>
-    <div class="stat-box">
-      <div class="label">Dist</div>
-      <div class="val" id="dist">0.00 km</div>
-    </div>
-    <div class="stat-box">
-      <div class="label" style="color:#ffe600;">Bananas</div>
-      <div class="val" id="bananas" style="color:#ffe600;">0</div>
-    </div>
-    <button class="hud-btn" id="cam-btn" type="button">CAM<small id="cam-mode">ROOF CAM</small></button>
-    <button class="hud-btn" id="bgm-btn" type="button" style="border-color:#ff007f; color:#ff66b2;">BGM<small id="bgm-status">AUTO</small></button>
-    <div class="stat-box">
-      <div class="label" style="color:#00ff88;">Fuel</div>
-      <div class="bar-wrap"><div id="fuel-bar"></div></div>
-    </div>
-    <div class="stat-box">
-      <div class="label" style="color:#ff007f;">N2O</div>
-      <div class="bar-wrap"><div id="nitro-bar"></div></div>
-    </div>
-    <div class="stat-box" style="text-align:right;">
-      <div class="label">KM/H</div>
-      <div class="val" id="speed">0</div>
-    </div>
+
   </div>
 
   <div id="banner-alert">SHIELD ACTIVE: 5.0s</div>
+
+  <!-- CLICKABLE ACTIVE CHALLENGE STRIP AT MIDDLE BOTTOM -->
+  <div id="challenge-strip" style="pointer-events:none;">
+    <span class="chal-tag" id="chal-tag">NO QUEST</span>
+    <span id="chal-text">Buy a Hard Quest</span>
+    <span id="chal-prog">IDLE</span>
+    <span id="chal-timer">25.0s</span>
+  </div>
+  <div id="achv-toast"><small>ACHIEVEMENT UNLOCKED!</small><b id="achv-toast-title">POTASSIUM!</b></div>
   <div id="popup">BANANA +100!</div>
 
   <div class="controls">
@@ -181,20 +527,30 @@
     </div>
     <div class="btn-group">
       <div class="touch-btn btn-brake" id="btn-brake">BRK<small>STOP</small></div>
-      <div class="touch-btn btn-nitro" id="btn-nitro">N2O<small>NO REFILL</small></div>
-      <div class="touch-btn btn-gas" id="btn-gas">GAS<small>THROTTLE</small></div>
+      <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+        <div class="touch-btn btn-nitro" id="btn-nitro">N2O<small>NO REFILL</small></div>
+        <div class="touch-btn btn-gas" id="btn-gas">GAS<small>THROTTLE</small></div>
+      </div>
     </div>
   </div>
 </div>
 
 <!-- SCROLLABLE 15 KM PIT STOP BANANA SHOP -->
-<div id="shop-modal">
-  <div class="shop-card">
+<div id="shop-modal" class="modal-backdrop">
+  <div class="modal-card">
     <div class="shop-top-bar">
       <h2>15 KM PIT-STOP SHOP</h2>
-      <button id="top-close-btn" type="button" onclick="closeShop()">&#10005; CLOSE</button>
+      <button class="close-x-btn" type="button" onclick="closeShop()">&#10005; CLOSE</button>
     </div>
     <div class="shop-bal">BANANAS AVAILABLE: <span id="shop-bananas">0</span></div>
+
+    <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
+      <button class="hud-btn" id="shop-quests-btn" type="button" style="flex:1; min-width:85px; border-color:#00f3ff; color:#00f3ff;" onclick="openQuestModalFromShop('challenges')">QUESTS<small id="quests-mini">LIVE QUESTS</small></button>
+      <button class="hud-btn" id="shop-achv-btn" type="button" style="flex:1; min-width:85px; border-color:#ffe600; color:#ffe600;" onclick="openAchvModalFromShop()">ACHIEVEMENTS<small id="achv-count">0/28</small></button>
+      <button class="hud-btn" id="shop-reset-achv-btn" type="button" style="flex:1; min-width:85px; border-color:#ff3355; color:#ff6680;" onclick="resetAchievementsInShop()">RESET ACHV<small>WIPE PROGRESS</small></button>
+    </div>
+
+    <div style="font-size:11px; font-weight:900; color:#00f3ff; text-align:left; margin:6px 0;">VEHICLE &amp; POWER ITEMS</div>
 
     <div class="shop-item">
       <div><b>REFILL FUEL (100%)</b><span>Keep the V8 roaring on the highway</span></div>
@@ -207,6 +563,11 @@
     </div>
 
     <div class="shop-item">
+      <div><b>BRAKES UPGRADE (+35% STOP)</b><span>Permanent braking power boost</span></div>
+      <button class="buy-btn" id="buy-brakes" onclick="buyUpgrade('brakes', 5)">5 BANANAS</button>
+    </div>
+
+    <div class="shop-item">
       <div><b>TWIN-TURBO TUNE (+20% SPD)</b><span>Permanent top-speed upgrade</span></div>
       <button class="buy-btn" id="buy-turbo" onclick="buyUpgrade('turbo', 8)">8 BANANAS</button>
     </div>
@@ -216,16 +577,138 @@
       <button class="buy-btn" id="buy-shield" onclick="buyUpgrade('shield', 7)">7 BANANAS</button>
     </div>
 
-    <button id="exit-shop-btn" type="button" onclick="closeShop()">CLOSE &amp; RETURN TO HIGHWAY</button>
+    <div class="shop-item">
+      <div><b>HYPER NITRO OVERCLOCK (+25% N2O)</b><span>Boosts N2O burn thrust &amp; top speed</span></div>
+      <button class="buy-btn" id="buy-n2o-overclock" onclick="buyUpgrade('n2o_overclock', 9)">9 BANANAS</button>
+    </div>
+
+    <div class="shop-item">
+      <div><b>POTASSIUM MAGNET (+1,500 BOUNTY)</b><span>Instant heavy cyber bounty injection</span></div>
+      <button class="buy-btn" id="buy-bounty-pack" onclick="buyUpgrade('bounty_pack', 6)">6 BANANAS</button>
+    </div>
+
+    <div class="shop-item">
+      <div><b>MEGA BOUNTY VAULT (+4,000 BOUNTY)</b><span>Massive bounty surge for high scores</span></div>
+      <button class="buy-btn" id="buy-mega-bounty" onclick="buyUpgrade('mega_bounty', 14)">14 BANANAS</button>
+    </div>
+
+    <div class="shop-item">
+      <div><b>AEGIS TITANIUM PLATING (12.0s)</b><span>Extended 12-second crash immunity shield</span></div>
+      <button class="buy-btn" id="buy-titan-shield" onclick="buyUpgrade('titan_shield', 13)">13 BANANAS</button>
+    </div>
+
+    <div class="shop-item">
+      <div><b>CARBON-CERAMIC EXTREME (+70% STOP)</b><span>Heavy braking upgrade for 350+ KM/H lockups</span></div>
+      <button class="buy-btn" id="buy-super-brakes" onclick="buyUpgrade('super_brakes', 11)">11 BANANAS</button>
+    </div>
+
+    <div class="shop-item">
+      <div><b>TRIPLE-SCROLL INTERCOOLER (+35% SPD)</b><span>Huge top-speed tuning for insane runs</span></div>
+      <button class="buy-btn" id="buy-super-turbo" onclick="buyUpgrade('super_turbo', 16)">16 BANANAS</button>
+    </div>
+
+    <div class="shop-item">
+      <div><b>QUEEN'S WIRE-SHIELD (4.0s)</b><span>Quick neon barrier burst</span></div>
+      <button class="buy-btn" id="buy-wire-shield" onclick="buyUpgrade('wire_shield', 4)">4 BANANAS</button>
+    </div>
+
+    <div class="shop-item">
+      <div><b>CYBER FIELD SCOUT (+800 BOUNTY)</b><span>Fast score boost for smooth runs</span></div>
+      <button class="buy-btn" id="buy-scout-bounty" onclick="buyUpgrade('scout_bounty', 3)">3 BANANAS</button>
+    </div>
+
+    <div class="shop-item">
+      <div><b>N2O MINI CANISTER (+40% N2O)</b><span>Extra nitro charge without full tank</span></div>
+      <button class="buy-btn" id="buy-mini-nos" onclick="buyUpgrade('mini_nos', 2)">2 BANANAS</button>
+    </div>
+
+    <div class="shop-item">
+      <div><b>SUSPENSION DAMPENER (-20% SHAKE)</b><span>Smoother ride over cyber bumps</span></div>
+      <button class="buy-btn" id="buy-dampener" onclick="buyUpgrade('dampener', 5)">5 BANANAS</button>
+    </div>
+
+    <div class="shop-item">
+      <div><b>DATA-FLOWER CHARM (+2,200 BOUNTY)</b><span>Cyber forest harmony bounty</span></div>
+      <button class="buy-btn" id="buy-charm" onclick="buyUpgrade('charm', 8)">8 BANANAS</button>
+    </div>
+
+    <div class="shop-item">
+      <div><b>SPAM-POPUP BOOSTER (+15% SPD)</b><span>Snappy acceleration &amp; top speed</span></div>
+      <button class="buy-btn" id="buy-popup-spd" onclick="buyUpgrade('popup_spd', 6)">6 BANANAS</button>
+    </div>
+
+    <div class="shop-item">
+      <div><b>ROYAL BANANA CROWN (+7,500 BOUNTY)</b><span>Big Queen-approved bounty payout</span></div>
+      <button class="buy-btn" id="buy-crown" onclick="buyUpgrade('crown', 20)">20 BANANAS</button>
+    </div>
+
+    <div class="shop-item" style="border-color:#00ff88;">
+      <div><b id="pocket-title">BANANA POCKET [KEEP INV] (STORED: 0 🍌)</b><span id="pocket-sub">Real-time Minecraft Keep-Inventory sync! Stores your current bananas live across runs &amp; reloads.</span></div>
+      <button class="buy-btn" id="buy-pocket" onclick="buyBananaPocket()">15 BANANAS</button>
+    </div>
+
+    <div class="shop-item">
+      <div><b>AERO STEERING LINKAGE (+12% TURN)</b><span>Sharper lane-weaving response</span></div>
+      <button class="buy-btn" id="buy-aero-link" onclick="buyUpgrade('aero_link', 5)">5 BANANAS</button>
+    </div>
+
+    <div class="shop-item">
+      <div><b>CYBER THRUSTER CORE (+22% SPD)</b><span>High-output cyber drive upgrade</span></div>
+      <button class="buy-btn" id="buy-cyber-core" onclick="buyUpgrade('cyber_core', 10)">10 BANANAS</button>
+    </div>
+
+    <div style="font-size:11px; font-weight:900; color:#ffe600; text-align:left; margin:10px 0 6px;">BUY INSANE QUESTS IN SHOP (HIGH PRICE &bull; HEAVY PRIZE)</div>
+    <div id="shop-quest-list"></div>
+
+    <button class="modal-primary-btn" type="button" onclick="closeShop()">CLOSE &amp; RETURN TO HIGHWAY</button>
   </div>
 </div>
 
+<!-- CHALLENGE MENU & HIGHWAY ROADMAP MODAL -->
+<div id="quest-modal" class="modal-backdrop">
+  <div class="modal-card" style="border-color:#00f3ff;">
+    <div class="shop-top-bar">
+      <h2 style="color:#00f3ff;">CHALLENGES &amp; ROADMAP</h2>
+      <button class="close-x-btn" type="button" onclick="closeQuestModal()">&#10005; CLOSE</button>
+    </div>
+    <div class="shop-bal" id="quest-modal-sub" style="color:#ffe600;">COMPLETED THIS RUN: 0 &bull; BEST DIST: 0.00 KM</div>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" id="tab-challenges" type="button" onclick="switchQuestTab('challenges')">LIVE CHALLENGES</button>
+      <button class="tab-btn" id="tab-roadmap" type="button" onclick="switchQuestTab('roadmap')">HIGHWAY ROADMAP</button>
+    </div>
+
+    <div id="quest-challenges-view"></div>
+    <div id="quest-roadmap-view" style="display:none;"></div>
+
+    <button class="modal-primary-btn" type="button" onclick="closeQuestModal()">BACK TO ROAD</button>
+  </div>
+</div>
+
+<!-- ACHIEVEMENTS MODAL -->
+<div id="achv-modal" class="modal-backdrop">
+  <div class="modal-card" style="border-color:#ffe600;">
+    <div class="shop-top-bar">
+      <h2 style="color:#ffe600;">KRIS'S ACHIEVEMENTS</h2>
+      <button class="close-x-btn" type="button" onclick="closeAchvModal()">&#10005; CLOSE</button>
+    </div>
+    <div class="shop-bal" id="achv-modal-sub" style="color:#00f3ff;">UNLOCKED: 0 / 8 &bull; CHALLENGES DONE: 0</div>
+    <div id="achv-list"></div>
+    <button class="modal-primary-btn" type="button" onclick="closeAchvModal()">RESUME</button>
+  </div>
+</div>
+
+<!-- START / RETRY OVERLAY -->
 <div id="overlay">
-  <div class="tag">TEAM HOMIE // NEON EDITION</div>
-  <h1>MOST WANTED 3D</h1>
-  <p style="color:#ddd; font-size:13px; max-width:320px; margin-bottom:22px;">Snag rare bananas! Every 15 KM, pull into the extra RIGHT Pit-Stop Lane and brake to a stop to buy Fuel &amp; N2O!</p>
-  <div id="final-stats"></div>
-  <button id="start-btn">IGNITE ENGINE</button>
+  <div class="overlay-inner">
+    <div class="tag">QUEEN'S CYBER HIGHWAY // POTASSIUM EDITION // VERCEL FINAL</div>
+    <h1>KRIS, GET THE BANANA!</h1>
+    <p id="overlay-desc">Kris, grab the bananas so you don't get potassium deficiency! Pick fun challenges, explore Cyber Field buildings &amp; neon data-plants, and pull into the RIGHT Pit-Stop Lane every 15 KM!</p>
+    <div id="final-stats"></div>
+    <div class="overlay-btn-row">
+      <button id="start-btn" type="button">GET THE BANANA</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -234,8 +717,11 @@ const ctx = canvas.getContext('2d', { alpha: false });
 
 let W = 360, H = 640;
 function resize() {
-  W = canvas.width = Math.max(240, window.innerWidth || 360);
-  H = canvas.height = Math.max(320, window.innerHeight || 640);
+  const rotated = document.body && document.body.classList && document.body.classList.contains('force-rot-90');
+  const rawW = window.innerWidth || 360;
+  const rawH = window.innerHeight || 640;
+  W = canvas.width = Math.max(240, rotated ? rawH : rawW);
+  H = canvas.height = Math.max(320, rotated ? rawW : rawH);
 }
 window.addEventListener('resize', resize);
 resize();
@@ -451,6 +937,476 @@ window.addEventListener('online', () => {
   }
 });
 
+// --- PERSISTENT STATS, ROADMAP & ACHIEVEMENTS ---
+let bestDistKm = 0;
+let unlockedAchvs = {};
+let pocketStoredBananas = 0;
+let pocketActive = false; // Minecraft Keep-Inventory style live banana pocket
+let nearMissStreak = 0;
+try {
+  const saved = localStorage.getItem('kris_banana_achvs_v2');
+  if (saved) {
+    const parsed = JSON.parse(saved);
+    unlockedAchvs = parsed.achvs || {};
+    bestDistKm = parsed.bestDistKm || 0;
+    pocketStoredBananas = parsed.pocketStoredBananas || 0;
+    pocketActive = !!parsed.pocketActive;
+  }
+} catch (e) {}
+
+function isPortraitBlocked() {
+  const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) || window.matchMedia('(pointer: coarse)').matches;
+  if (!isTouchDevice) return false;
+  const h = window.innerHeight || 0;
+  const w = window.innerWidth || 0;
+  if (window.screen && window.screen.orientation && typeof window.screen.orientation.type === 'string') {
+    if (window.screen.orientation.type.includes('portrait')) return true;
+    if (window.screen.orientation.type.includes('landscape')) return false;
+  }
+  return h > w * 1.05;
+}
+
+function refreshLandscapeLock() {
+  const banner = document.getElementById('portrait-lock-banner');
+  const badge = document.getElementById('orient-status-badge');
+  const startBtn = document.getElementById('start-btn');
+  const blocked = isPortraitBlocked();
+  if (banner) {
+    banner.classList.toggle('active-lock', blocked);
+  }
+  if (badge) {
+    badge.textContent = blocked ? 'ORIENTATION: PORTRAIT (LOCKED)' : 'ORIENTATION: LANDSCAPE READY';
+  }
+  if (startBtn) {
+    startBtn.disabled = blocked;
+    startBtn.style.opacity = blocked ? '0.4' : '1';
+  }
+  return blocked;
+}
+
+window.addEventListener('orientationchange', () => {
+  resize();
+  refreshLandscapeLock();
+});
+window.addEventListener('resize', () => {
+  refreshLandscapeLock();
+});
+
+function getPocketPrice() {
+  return 15;
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem('kris_banana_achvs_v2', JSON.stringify({
+      achvs: unlockedAchvs,
+      bestDistKm: bestDistKm,
+      pocketStoredBananas: pocketStoredBananas,
+      pocketActive: pocketActive
+    }));
+  } catch (e) {}
+}
+
+// Minecraft Keep-Inventory style: real-time sync of current bananas into the Pocket
+function syncBananaPocketRealtime() {
+  if (!pocketActive) return;
+  pocketStoredBananas = Math.max(0, Math.floor(bananasCollected));
+  saveProgress();
+}
+
+const ACHIEVEMENTS_DEF = [
+  { id: 'first_banana', title: 'POTASSIUM INITIATE', desc: 'HARD: Collect 25 bananas in a single run.' },
+  { id: 'banana_hoarder', title: 'POTASSIUM OVERLOAD', desc: 'HARD: Collect 60 bananas in a single run.' },
+  { id: 'banana_30', title: 'BANANA MONARCH', desc: 'EXTREME: Collect 110 bananas in a single run.' },
+  { id: 'banana_50', title: 'INFINITE POTASSIUM GOD', desc: 'NIGHTMARE: Collect 180 bananas in a single run.' },
+  { id: 'near_miss_5', title: 'CYBER GRAZER', desc: 'HARD: Pull off 25 near misses in one run.' },
+  { id: 'near_miss_15', title: 'THREADING NEEDLES', desc: 'EXTREME: Pull off 55 near misses in one run.' },
+  { id: 'near_miss_30', title: 'UNTOUCHABLE GHOST', desc: 'NIGHTMARE: Pull off 100 near misses in one run.' },
+  { id: 'speed_220', title: 'HIGHWAY CRUISER', desc: 'HARD: Reach 340+ KM/H on the speedometer.' },
+  { id: 'speed_320', title: "QUEEN'S HYPERDRIVE", desc: 'EXTREME: Reach 410+ KM/H on the speedometer.' },
+  { id: 'speed_380', title: 'SUPERSONIC KRIS', desc: 'NIGHTMARE: Reach 475+ KM/H on the speedometer.' },
+  { id: 'dist_5km', title: 'FIFTEEN KM CLUB', desc: 'HARD: Reach 15.00 KM in a single run.' },
+  { id: 'dist_15km', title: 'PIT-STOP PILGRIM', desc: 'EXTREME: Reach 30.00 KM in a single run.' },
+  { id: 'dist_30km', title: 'DOUBLE LOOP RUNNER', desc: 'NIGHTMARE: Reach 50.00 KM in a single run.' },
+  { id: 'dist_45km', title: 'SANCTUARY IMMORTAL', desc: 'GODLIKE: Reach 80.00 KM in a single run.' },
+  { id: 'bounty_5k', title: 'MOST WANTED LEGEND', desc: 'HARD: Reach 25,000 Bounty in a single run.' },
+  { id: 'bounty_15k', title: 'BOUNTY HUNTER', desc: 'EXTREME: Reach 60,000 Bounty in a single run.' },
+  { id: 'bounty_30k', title: 'QUEEN OF BOUNTIES', desc: 'NIGHTMARE: Reach 120,000 Bounty in a single run.' },
+  { id: 'chal_1', title: 'FIRST HARD CONTRACT', desc: 'HARD: Complete 2 insane quests in one run.' },
+  { id: 'chal_3', title: 'QUEST SYNDICATE', desc: 'EXTREME: Complete 5 insane quests in one run.' },
+  { id: 'chal_7', title: 'UNSTOPPABLE CONTRACT KING', desc: 'NIGHTMARE: Complete 10 insane quests in one run.' },
+  { id: 'first_pit', title: 'PIT-STOP VIP', desc: 'HARD: Reach & enter the 15 KM Pit-Stop Shop.' },
+  { id: 'twin_turbo', title: 'STAGE-2 TWIN TURBO', desc: 'HARD: Install a Twin-Turbo Tune at the shop.' },
+  { id: 'turbo_x2', title: 'QUAD-TURBO MADNESS', desc: 'EXTREME: Buy Twin-Turbo Tune 4 times in one run.' },
+  { id: 'brake_upgrade', title: 'CARBON STOPPER', desc: 'HARD: Buy 3 Brakes Upgrades in one run.' },
+  { id: 'shield_buyer', title: 'BARRIER ENGINEER', desc: 'HARD: Buy 3 Energy Shields in one run.' },
+  { id: 'fuel_saver', title: 'TANK TOPPED OFF', desc: 'HARD: Refill Fuel at the Pit-Stop Shop.' },
+  { id: 'n2o_refill', title: 'NITRO INJECTOR', desc: 'HARD: Refill N2O at the Pit-Stop Shop.' },
+  { id: 'cam_switcher', title: 'PERSPECTIVE SHIFT', desc: 'Switch between Roof Cam and 1st-Person Cam.' }
+];
+
+const ROADMAP_MILESTONES = [
+  { km: 0, title: 'CYBER FIELD ENTRANCE', desc: "Launch onto Queen's Neon Highway. Grab early bananas for Potassium!", reward: '5.0s Start Shield' },
+  { km: 3, title: 'TRAFFIC GAUNTLET SECTOR', desc: 'High-speed lane weaving zone. Chain Near Misses for +50 Bounty each.', reward: 'Near-Miss Multiplier' },
+  { km: 7.5, title: 'HALFWAY POTASSIUM RUSH', desc: 'Fuel drops below half—conserve N2O or complete timed challenges for extra bananas.', reward: 'Challenge Bonus Tier' },
+  { km: 15, title: 'FIRST 15 KM PIT-STOP PLAZA', desc: 'Pull into the green RIGHT lane and brake to a stop! Refill Fuel, N2O, or buy Twin-Turbo.', reward: 'Pit-Stop Shop Access' },
+  { km: 30, title: 'STAGE-2 TWIN-TURBO EXPRESSWAY', desc: 'Second Pit-Stop Plaza at 30 KM. Stack Twin-Turbo + Ceramic Brakes for 380+ KM/H.', reward: 'Hyper-Speed Tier' },
+  { km: 45, title: "QUEEN'S OVERDRIVE SANCTUARY", desc: '45 KM Endurance Milestone! Only true Potassium Legends reach this sector.', reward: 'Supreme Banana Crown' }
+];
+
+const CHALLENGE_CATALOG = [
+  {
+    id: 'banana_blitz',
+    name: 'BRUTAL BANANA HEIST',
+    type: 'bananas_timed',
+    desc: 'HARD (6:8 RATIO): Snag 15 Bananas within 22s!',
+    entryCost: 6,
+    target: 15,
+    timeLimit: 22,
+    rewardBananas: 8,
+    rewardBounty: 5500
+  },
+  {
+    id: 'apex_daredevil',
+    name: 'LETHAL GRAZE GAUNTLET',
+    type: 'nearmiss',
+    desc: 'HARD (6:8 RATIO): Pull off 20 Near Misses cleanly!',
+    entryCost: 6,
+    target: 20,
+    timeLimit: 0,
+    rewardBananas: 8,
+    rewardBounty: 6500
+  },
+  {
+    id: 'hyper_cruise',
+    name: '360+ KM/H OVERDRIVE SPRINT',
+    type: 'highspeed_time',
+    desc: 'HARD (6:8 RATIO): Hold 360+ KM/H for 12.0s within 24s!',
+    entryCost: 12,
+    target: 12.0,
+    timeLimit: 24,
+    rewardBananas: 16,
+    rewardBounty: 8500
+  },
+  {
+    id: 'nitro_burn',
+    name: 'MELTDOWN N2O BURN',
+    type: 'nitro',
+    desc: 'HARD (6:8 RATIO): Burn N2O for 7.5s total in traffic.',
+    entryCost: 6,
+    target: 7.5,
+    timeLimit: 0,
+    rewardBananas: 8,
+    rewardBounty: 5000
+  },
+  {
+    id: 'clean_sprint',
+    name: '16 KM CYBER ENDURANCE',
+    type: 'dist',
+    desc: 'HARD (6:8 RATIO): Push 16.0 KM down the Cyber Highway.',
+    entryCost: 12,
+    target: 16.0,
+    timeLimit: 0,
+    rewardBananas: 16,
+    rewardBounty: 8000
+  },
+  {
+    id: 'brake_check',
+    name: '345 KM/H SNAP LOCKUP',
+    type: 'brake_test',
+    desc: 'HARD (6:8 RATIO): Hit 345+ KM/H and brake under 50 KM/H in 18s!',
+    entryCost: 6,
+    target: 1,
+    timeLimit: 18,
+    rewardBananas: 8,
+    rewardBounty: 7200
+  }
+];
+
+let toastTimer = null;
+function unlockAchievement(id) {
+  if (unlockedAchvs[id]) return;
+  const def = ACHIEVEMENTS_DEF.find(a => a.id === id);
+  if (!def) return;
+  unlockedAchvs[id] = true;
+  saveProgress();
+  updateAchvHudCount();
+  playSfx(1046, 'triangle', 0.28, 0.22);
+
+  const toast = document.getElementById('achv-toast');
+  document.getElementById('achv-toast-title').textContent = def.title;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+}
+
+function updateAchvHudCount() {
+  const count = Object.keys(unlockedAchvs).length;
+  document.getElementById('achv-count').textContent = `${count}/${ACHIEVEMENTS_DEF.length}`;
+}
+updateAchvHudCount();
+
+// --- MODAL STATE HANDLING (PAUSES SAFELY DURING PLAY) ---
+let stateBeforeModal = 'MENU';
+function pauseForModal() {
+  if (state === 'PLAY') {
+    stateBeforeModal = 'PLAY';
+    state = 'PAUSED';
+    keys.gas = keys.brake = keys.nitro = keys.left = keys.right = false;
+  } else if (state !== 'PAUSED') {
+    stateBeforeModal = state;
+  }
+}
+
+function resumeFromModal() {
+  if (stateBeforeModal === 'PLAY') {
+    state = 'PLAY';
+  }
+}
+
+let returnedFromShopSubmodal = false;
+function openAchvModalFromShop() {
+  returnedFromShopSubmodal = true;
+  document.getElementById('shop-modal').style.display = 'none';
+  openAchvModal(true);
+}
+function openQuestModalFromShop(tab) {
+  returnedFromShopSubmodal = true;
+  document.getElementById('shop-modal').style.display = 'none';
+  openQuestModal(tab || 'roadmap', true);
+}
+function openAchvModal(fromShop) {
+  if (!fromShop) return;
+  const listEl = document.getElementById('achv-list');
+  const count = Object.keys(unlockedAchvs).length;
+  document.getElementById('achv-modal-sub').textContent = `UNLOCKED: ${count} / ${ACHIEVEMENTS_DEF.length} • RUN CHALLENGES: ${challengesCompletedRun}`;
+  listEl.innerHTML = ACHIEVEMENTS_DEF.map(a => {
+    const ok = !!unlockedAchvs[a.id];
+    return `<div class="achv-item ${ok ? 'unlocked' : ''}">
+      <div><b>${a.title}</b><span>${a.desc}</span></div>
+      <div class="achv-badge">${ok ? 'UNLOCKED' : 'LOCKED'}</div>
+    </div>`;
+  }).join('');
+  const modal = document.getElementById('achv-modal');
+  modal.style.display = 'flex';
+  const card = modal.querySelector('.modal-card');
+  if (card) card.scrollTop = 0;
+}
+
+function closeAchvModal() {
+  document.getElementById('achv-modal').style.display = 'none';
+  if (returnedFromShopSubmodal) {
+    returnedFromShopSubmodal = false;
+    document.getElementById('shop-modal').style.display = 'flex';
+    updateShopUI();
+  } else {
+    resumeFromModal();
+  }
+}
+
+
+
+// --- CHALLENGE & ROADMAP MODAL ---
+let activeQuestTab = 'challenges';
+function openQuestModal(tab, fromShop) {
+  if (!fromShop) return;
+  const modal = document.getElementById('quest-modal');
+  modal.style.display = 'flex';
+  switchQuestTab(tab || 'challenges');
+  const card = modal.querySelector('.modal-card');
+  if (card) card.scrollTop = 0;
+}
+
+function closeQuestModal() {
+  document.getElementById('quest-modal').style.display = 'none';
+  if (returnedFromShopSubmodal) {
+    returnedFromShopSubmodal = false;
+    document.getElementById('shop-modal').style.display = 'flex';
+    updateShopUI();
+  } else {
+    resumeFromModal();
+  }
+}
+
+function switchQuestTab(tab) {
+  activeQuestTab = tab;
+  document.getElementById('tab-challenges').classList.toggle('active', tab === 'challenges');
+  document.getElementById('tab-roadmap').classList.toggle('active', tab === 'roadmap');
+  document.getElementById('quest-challenges-view').style.display = tab === 'challenges' ? 'block' : 'none';
+  document.getElementById('quest-roadmap-view').style.display = tab === 'roadmap' ? 'block' : 'none';
+  renderQuestModalContent();
+}
+
+function renderQuestModalContent() {
+  const curKm = totalDistUnits / UNITS_PER_KM;
+  const maxKmEver = Math.max(bestDistKm, curKm);
+  document.getElementById('quest-modal-sub').textContent = `RUN CHALLENGES: ${challengesCompletedRun} • BEST DIST: ${maxKmEver.toFixed(2)} KM`;
+
+  // Render Challenges Tab
+  const chalView = document.getElementById('quest-challenges-view');
+  chalView.innerHTML = `<div style="font-size:11px; color:#ffe600; font-weight:800; margin-bottom:8px; text-align:left;">YOUR BANANAS: ${bananasCollected} 🍌 &bull; QUESTS DO NOT AUTO-START — PAY ENTRY PRICE TO BEGIN</div>` + CHALLENGE_CATALOG.map(c => {
+    const isCur = activeChallenge && activeChallenge.id === c.id;
+    const canAfford = bananasCollected >= c.entryCost;
+    const progText = isCur
+      ? (c.type === 'highspeed_time' || c.type === 'nitro' || c.type === 'dist'
+          ? `${Math.min(c.target, activeChallenge.cur).toFixed(1)} / ${c.target.toFixed(1)}`
+          : `${Math.min(c.target, Math.floor(activeChallenge.cur))} / ${c.target}`)
+      : `PRICE: ${c.entryCost} 🍌 &rarr; PRIZE: +${c.rewardBananas} 🍌 &amp; +${c.rewardBounty}`;
+    const btnDisabled = isCur || !!activeChallenge || !canAfford;
+    const btnLabel = isCur ? 'IN PROGRESS' : (activeChallenge ? 'QUEST ACTIVE' : (canAfford ? `PAY ${c.entryCost} 🍌 &amp; START` : `NEED ${c.entryCost} 🍌`));
+    return `<div class="chal-card ${isCur ? 'active-chal' : ''}">
+      <div class="chal-card-head">
+        <b>${c.name}</b>
+        <span class="chal-pill">${c.timeLimit > 0 ? c.timeLimit + 's TIMER' : 'HARD ENDURANCE'}</span>
+      </div>
+      <p>${c.desc}</p>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+        <span style="font-size:10px; font-weight:900; color:${isCur ? '#00ff88' : '#ffe600'};">${progText}</span>
+        <button class="chal-select-btn" type="button" ${btnDisabled ? 'disabled' : ''} onclick="startPaidChallengeById('${c.id}')">
+          ${btnLabel}
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Render Roadmap Tab
+  const rmView = document.getElementById('quest-roadmap-view');
+  let nextFound = false;
+  rmView.innerHTML = `<div class="roadmap-wrap">` + ROADMAP_MILESTONES.map(m => {
+    const reached = maxKmEver >= m.km;
+    let isNext = false;
+    if (!reached && !nextFound) {
+      isNext = true;
+      nextFound = true;
+    }
+    const statusLabel = reached ? 'REACHED' : (isNext ? `${(m.km - curKm).toFixed(1)} KM AWAY` : `${m.km} KM`);
+    return `<div class="rm-node ${reached ? 'reached' : ''} ${isNext ? 'next-target' : ''}">
+      <div class="rm-top">
+        <span class="rm-km">${m.km} KM MARKER</span>
+        <span class="rm-status">${statusLabel}</span>
+      </div>
+      <div class="rm-title">${m.title}</div>
+      <div class="rm-desc">${m.desc}</div>
+      <div style="font-size:10px; color:#00f3ff; font-weight:800; margin-top:3px;">MILESTONE PERK: ${m.reward}</div>
+    </div>`;
+  }).join('') + `</div>`;
+}
+
+
+
+// --- EXCITING DYNAMIC CHALLENGE ENGINE ---
+let activeChallenge = null;
+let challengeIndex = 0;
+let challengesCompletedRun = 0;
+let runNearMisses = 0;
+let runBananasTotal = 0;
+let runMaxKmh = 0;
+let brakeTestArmed = false;
+
+function activateChallengeFromDef(def) {
+  brakeTestArmed = false;
+  activeChallenge = {
+    id: def.id,
+    name: def.name,
+    type: def.type,
+    cur: 0,
+    target: def.target,
+    timeLeft: def.timeLimit,
+    timed: def.timeLimit > 0,
+    rewardBananas: def.rewardBananas,
+    rewardBounty: def.rewardBounty
+  };
+  syncChallengeUI();
+}
+
+function startPaidChallengeById(id) {
+  const def = CHALLENGE_CATALOG.find(c => c.id === id);
+  if (!def) return;
+  if (bananasCollected < def.entryCost) {
+    playSfx(180, 'sawtooth', 0.2, 0.16);
+    showPopup(`NEED ${def.entryCost} BANANAS TO ENTER!`, '#ff3355');
+    return;
+  }
+  bananasCollected -= def.entryCost;
+  activateChallengeFromDef(def);
+  playSfx(740, 'triangle', 0.16, 0.16);
+  showPopup(`QUEST STARTED (-${def.entryCost} 🍌) • WIN +${def.rewardBananas} 🍌!`, '#ffe600');
+  syncHud(true);
+  renderQuestModalContent();
+}
+
+function clearActiveChallenge(reasonText) {
+  activeChallenge = null;
+  brakeTestArmed = false;
+  syncChallengeUI();
+  if (reasonText) showPopup(reasonText, '#ff66b2');
+}
+
+function syncChallengeUI() {
+  const strip = document.getElementById('challenge-strip');
+  const tagEl = document.getElementById('chal-tag');
+  const textEl = document.getElementById('chal-text');
+  const progEl = document.getElementById('chal-prog');
+  const timerEl = document.getElementById('chal-timer');
+
+  if (!activeChallenge) {
+    strip.classList.remove('urgent');
+    tagEl.textContent = 'NO QUEST';
+    textEl.textContent = 'Tap to Buy & Start a Hard Quest';
+    progEl.textContent = 'IDLE';
+    timerEl.style.display = 'none';
+    return;
+  }
+
+  strip.classList.toggle('urgent', activeChallenge.timed && activeChallenge.timeLeft <= 8);
+  tagEl.textContent = activeChallenge.timed ? 'HARD TIMED' : 'HARD QUEST';
+  textEl.textContent = `${activeChallenge.name} (WIN +${activeChallenge.rewardBananas} 🍌)`;
+
+  if (activeChallenge.type === 'highspeed_time' || activeChallenge.type === 'nitro' || activeChallenge.type === 'dist') {
+    progEl.textContent = `${Math.min(activeChallenge.target, activeChallenge.cur).toFixed(1)}/${activeChallenge.target.toFixed(1)}`;
+  } else if (activeChallenge.type === 'brake_test') {
+    progEl.textContent = brakeTestArmed ? 'BRAKE <50!' : 'HIT 345+';
+  } else {
+    progEl.textContent = `${Math.min(activeChallenge.target, Math.floor(activeChallenge.cur))}/${activeChallenge.target}`;
+  }
+
+  if (activeChallenge.timed) {
+    timerEl.style.display = 'inline-block';
+    timerEl.textContent = Math.max(0, activeChallenge.timeLeft).toFixed(1) + 's';
+  } else {
+    timerEl.style.display = 'none';
+  }
+}
+
+function advanceChallenge(type, amount, isAbsolute) {
+  if (!activeChallenge || activeChallenge.type !== type) return;
+  if (isAbsolute) {
+    activeChallenge.cur = Math.max(activeChallenge.cur, amount);
+  } else {
+    activeChallenge.cur += amount;
+  }
+  if (activeChallenge.cur >= activeChallenge.target) {
+    bananasCollected += activeChallenge.rewardBananas;
+    runBananasTotal += activeChallenge.rewardBananas;
+    score += activeChallenge.rewardBounty;
+    challengesCompletedRun++;
+    playSfx(1174, 'sine', 0.25, 0.2);
+    showPopup(`HEAVY PRIZE WON! +${activeChallenge.rewardBananas} BANANAS & +${activeChallenge.rewardBounty}!`, '#00ff88');
+    if (challengesCompletedRun >= 2) unlockAchievement('chal_1');
+    if (challengesCompletedRun >= 5) unlockAchievement('chal_3');
+    if (challengesCompletedRun >= 10) unlockAchievement('chal_7');
+    if (runBananasTotal >= 60) unlockAchievement('banana_hoarder');
+    if (runBananasTotal >= 110) unlockAchievement('banana_30');
+    if (runBananasTotal >= 180) unlockAchievement('banana_50');
+    activeChallenge = null;
+    brakeTestArmed = false;
+    syncChallengeUI();
+    syncHud(true);
+  } else {
+    syncChallengeUI();
+  }
+}
+
 // --- CONSTANTS & CAMERA PERSPECTIVES ---
 const ROAD_WIDTH = 2100;
 const SEG_LEN = 200;
@@ -465,12 +1421,13 @@ let camMode = 'ROOF';
 function toggleCam() {
   camMode = camMode === 'ROOF' ? 'FIRST' : 'ROOF';
   document.getElementById('cam-mode').textContent = camMode === 'ROOF' ? 'ROOF CAM' : '1ST: RIDER';
+  unlockAchievement('cam_switcher');
   playSfx(camMode === 'FIRST' ? 680 : 440, 'sine', 0.12, 0.12);
 }
-document.getElementById('cam-btn').addEventListener('click', toggleCam);
-document.getElementById('cam-btn').addEventListener('touchstart', (e) => {
+document.getElementById('cam-btn').addEventListener('click', (e) => {
   e.stopPropagation();
-}, { passive: true });
+  toggleCam();
+});
 
 const segments = Array.from({ length: SEG_COUNT }, (_, i) => ({
   index: i,
@@ -494,9 +1451,21 @@ const bananaList = Array.from({ length: 6 }, (_, b) => ({
   collected: false
 }));
 
-const MAX_RENDERABLES = 15;
+const cyberDecors = Array.from({ length: 12 }, (_, d) => {
+  const side = d % 2 === 0 ? -1 : 1;
+  const offsetMag = 1.48 + (d % 3) * 0.32;
+  return {
+    z: (25 + d * 48) * SEG_LEN,
+    x: side * offsetMag,
+    kind: 'plant',
+    hue: d % 2 === 0 ? '#ff007f' : '#00ff88',
+    scaleH: 0.75 + (d % 4) * 0.25
+  };
+});
+
+const MAX_RENDERABLES = 22;
 const renderables = Array.from({ length: MAX_RENDERABLES }, () => ({
-  type: 'car', relZ: 0, worldX: 0, worldY: 0, color: '#fff'
+  type: 'car', relZ: 0, worldX: 0, worldY: 0, color: '#fff', scaleH: 1
 }));
 
 let state = 'MENU';
@@ -508,6 +1477,10 @@ let shopExitRunwayEnd = 0;
 let playerX = 0;
 let speed = 5000;
 let baseMaxSpeed = 14500;
+let brakeMultiplier = 1.0;
+let turboCount = 0;
+let brakeCount = 0;
+let shieldCount = 0;
 let nitro = 100;
 let fuel = 100;
 let score = 0;
@@ -515,6 +1488,44 @@ let bananasCollected = 0;
 let steerTilt = 0;
 let shake = 0;
 let invulnTimer = 0;
+let lastRoadmapMilestoneIdx = 0;
+let crashTimer = 0;
+let crashRollAngle = 0;
+let crashSpinVel = 0;
+let crashCamLift = 0;
+let crashFlashAlpha = 0;
+let crashSparks = [];
+let pendingOverStatsHtml = '';
+
+function spawnCrashSparks(cx, cy, count) {
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 90 + Math.random() * 340;
+    crashSparks.push({
+      x: cx,
+      y: cy,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 90,
+      life: 0.35 + Math.random() * 0.45,
+      maxLife: 0.8,
+      color: i % 3 === 0 ? '#ffe600' : (i % 2 === 0 ? '#ff007f' : '#00f3ff'),
+      size: 2.5 + Math.random() * 3.5
+    });
+  }
+}
+
+function finalizeCrashGameOver() {
+  saveProgress();
+  setBanner('', '', '');
+  postYtCmd('setVolume', [25]);
+  if (bgmGain && audioCtx) bgmGain.gain.setTargetAtTime(0.025, audioCtx.currentTime, 0.05);
+  if (osc) osc.frequency.value = 30;
+  document.getElementById('overlay-desc').style.display = 'none';
+  document.getElementById('final-stats').style.display = 'block';
+  document.getElementById('final-stats').innerHTML = pendingOverStatsHtml;
+  document.getElementById('start-btn').textContent = 'RETRY RUN';
+  document.getElementById('overlay').style.display = 'flex';
+}
 
 let lastScoreStr = '', lastDistStr = '', lastBananaStr = '', lastSpeedStr = '', lastNitroPct = '', lastFuelPct = '', lastAlertText = '';
 
@@ -576,17 +1587,18 @@ function showPopup(txt, col) {
   p.textContent = txt;
   p.style.color = col || '#ffe600';
   p.style.opacity = '1';
-  p.style.transform = 'translate(-50%, -70%) scale(1.1)';
+  p.style.transform = 'translate(-50%, -70%) scale(1.08)';
   clearTimeout(popupTimeout);
   popupTimeout = setTimeout(() => {
     p.style.opacity = '0';
     p.style.transform = 'translate(-50%, -50%) scale(0.95)';
-  }, 950);
+  }, 1100);
 }
 
-// --- 15 KM PIT STOP SHOP LOGIC (COSTLY TIERS) ---
+// --- 15 KM PIT STOP SHOP LOGIC ---
 function openShop() {
   state = 'SHOP';
+  unlockAchievement('first_pit');
   keys.gas = keys.brake = keys.nitro = keys.left = keys.right = false;
   if (osc && audioCtx) osc.frequency.setTargetAtTime(35, audioCtx.currentTime, 0.05);
   if (bgmGain && audioCtx) bgmGain.gain.setTargetAtTime(0.025, audioCtx.currentTime, 0.05);
@@ -594,17 +1606,104 @@ function openShop() {
   updateShopUI();
   const modal = document.getElementById('shop-modal');
   modal.style.display = 'flex';
-  const card = modal.querySelector('.shop-card');
+  const card = modal.querySelector('.modal-card');
   if (card) card.scrollTop = 0;
   playSfx(660, 'triangle', 0.25, 0.2);
+}
+
+let fuelDrainFactor = 1.0;
+let nitroThrustBonus = 0;
+let steerBoostFactor = 1.0;
+
+function resetAchievementsInShop() {
+  unlockedAchvs = {};
+  bestDistKm = 0;
+  saveProgress();
+  updateAchvHudCount();
+  playSfx(240, 'sawtooth', 0.25, 0.18);
+  showPopup('ALL ACHIEVEMENTS & BEST DIST WIPED!', '#ff3355');
+  updateShopUI();
+}
+
+function buyShopQuest(id) {
+  const def = CHALLENGE_CATALOG.find(c => c.id === id);
+  if (!def || activeChallenge || bananasCollected < def.entryCost) return;
+  bananasCollected -= def.entryCost;
+  activateChallengeFromDef(def);
+  playSfx(740, 'triangle', 0.16, 0.16);
+  showPopup(`BOUGHT QUEST (-${def.entryCost} 🍌) • PRIZE +${def.rewardBananas} 🍌!`, '#ffe600');
+  syncHud(true);
+  updateShopUI();
 }
 
 function updateShopUI() {
   document.getElementById('shop-bananas').textContent = bananasCollected;
   document.getElementById('buy-fuel').disabled = bananasCollected < 4 || fuel >= 99;
   document.getElementById('buy-nos').disabled = bananasCollected < 5 || nitro >= 99;
+  document.getElementById('buy-brakes').disabled = bananasCollected < 5;
   document.getElementById('buy-turbo').disabled = bananasCollected < 8;
   document.getElementById('buy-shield').disabled = bananasCollected < 7;
+  document.getElementById('buy-n2o-overclock').disabled = bananasCollected < 9;
+  document.getElementById('buy-bounty-pack').disabled = bananasCollected < 6;
+  document.getElementById('buy-mega-bounty').disabled = bananasCollected < 14;
+  document.getElementById('buy-titan-shield').disabled = bananasCollected < 13;
+  document.getElementById('buy-super-brakes').disabled = bananasCollected < 11;
+  document.getElementById('buy-super-turbo').disabled = bananasCollected < 16;
+  document.getElementById('buy-wire-shield').disabled = bananasCollected < 4;
+  document.getElementById('buy-scout-bounty').disabled = bananasCollected < 3;
+  document.getElementById('buy-mini-nos').disabled = bananasCollected < 2 || nitro >= 100;
+  document.getElementById('buy-dampener').disabled = bananasCollected < 5;
+  document.getElementById('buy-charm').disabled = bananasCollected < 8;
+  document.getElementById('buy-popup-spd').disabled = bananasCollected < 6;
+  document.getElementById('buy-crown').disabled = bananasCollected < 20;
+  document.getElementById('buy-aero-link').disabled = bananasCollected < 5;
+  document.getElementById('buy-cyber-core').disabled = bananasCollected < 10;
+  syncBananaPocketRealtime();
+  const pPrice = getPocketPrice();
+  const pBtn = document.getElementById('buy-pocket');
+  const pTitle = document.getElementById('pocket-title');
+  const pSub = document.getElementById('pocket-sub');
+  if (pTitle) pTitle.textContent = `BANANA POCKET [KEEP INV] (STORED: ${pocketStoredBananas} 🍌)`;
+  if (pSub) pSub.textContent = pocketActive
+    ? `ACTIVE: Syncs your live banana count (${pocketStoredBananas} 🍌) in real time!`
+    : `Unlock Keep-Inventory Pocket for ${pPrice} 🍌 so your live bananas stay safe across runs &amp; reloads.`;
+  if (pBtn) {
+    if (pocketActive) {
+      pBtn.textContent = 'LIVE SYNC ON';
+      pBtn.disabled = true;
+    } else {
+      pBtn.textContent = `${pPrice} BANANAS`;
+      pBtn.disabled = bananasCollected < pPrice;
+    }
+  }
+  updateAchvHudCount();
+
+  const qList = document.getElementById('shop-quest-list');
+  if (qList) {
+    qList.innerHTML = CHALLENGE_CATALOG.map(c => {
+      const isCur = activeChallenge && activeChallenge.id === c.id;
+      const disabled = isCur || !!activeChallenge || bananasCollected < c.entryCost;
+      const btnText = isCur ? 'ACTIVE' : (activeChallenge ? 'QUEST BUSY' : `BUY (${c.entryCost} 🍌)`);
+      return `<div class="shop-item" style="border-color:rgba(255,230,0,0.45);">
+        <div><b>${c.name}</b><span>${c.desc}<br><b style="display:inline;color:#00ff88;font-size:11px;">PRIZE: +${c.rewardBananas} 🍌 &amp; +${c.rewardBounty}</b></span></div>
+        <button class="buy-btn" style="background:#ffe600;color:#070510;" ${disabled ? 'disabled' : ''} onclick="buyShopQuest('${c.id}')">${btnText}</button>
+      </div>`;
+    }).join('');
+  }
+}
+
+function buyBananaPocket() {
+  const cost = getPocketPrice();
+  if (!pocketActive) {
+    if (bananasCollected < cost) return;
+    bananasCollected -= cost;
+    pocketActive = true;
+  }
+  syncBananaPocketRealtime();
+  playSfx(980, 'triangle', 0.22, 0.2);
+  showPopup(`KEEP-INVENTORY POCKET ACTIVE! LIVE SYNCED: ${pocketStoredBananas} 🍌`, '#00ff88');
+  syncHud(true);
+  updateShopUI();
 }
 
 function buyUpgrade(type, cost) {
@@ -612,16 +1711,88 @@ function buyUpgrade(type, cost) {
   bananasCollected -= cost;
   if (type === 'fuel') {
     fuel = 100;
+    unlockAchievement('fuel_saver');
     showPopup('FUEL TANK FULL!', '#00ff88');
   } else if (type === 'nos') {
     nitro = 100;
+    unlockAchievement('n2o_refill');
     showPopup('N2O TANK REFILLED!', '#ff007f');
+  } else if (type === 'brakes') {
+    brakeMultiplier += 0.35;
+    brakeCount++;
+    if (brakeCount >= 3) unlockAchievement('brake_upgrade');
+    showPopup('BRAKING POWER UPGRADED!', '#ffaa00');
   } else if (type === 'turbo') {
     baseMaxSpeed += 2600;
+    turboCount++;
+    unlockAchievement('twin_turbo');
+    if (turboCount >= 4) unlockAchievement('turbo_x2');
     showPopup('TWIN-TURBO INSTALLED!', '#00f3ff');
   } else if (type === 'shield') {
     invulnTimer = 6.0;
+    shieldCount++;
+    if (shieldCount >= 3) unlockAchievement('shield_buyer');
     showPopup('6.0s SHIELD CHARGED!', '#00f3ff');
+  } else if (type === 'n2o_overclock') {
+    nitroThrustBonus += 0.25;
+    baseMaxSpeed += 1400;
+    showPopup('HYPER NITRO OVERCLOCKED!', '#ff007f');
+  } else if (type === 'bounty_pack') {
+    score += 1500;
+    showPopup('+1,500 BOUNTY INJECTED!', '#ffe600');
+  } else if (type === 'mega_bounty') {
+    score += 4000;
+    showPopup('+4,000 MEGA BOUNTY!', '#ffe600');
+  } else if (type === 'titan_shield') {
+    invulnTimer = Math.max(invulnTimer, 12.0);
+    shieldCount++;
+    if (shieldCount >= 3) unlockAchievement('shield_buyer');
+    showPopup('12.0s TITANIUM SHIELD ACTIVE!', '#00f3ff');
+  } else if (type === 'super_brakes') {
+    brakeMultiplier += 0.70;
+    brakeCount++;
+    if (brakeCount >= 3) unlockAchievement('brake_upgrade');
+    showPopup('CARBON-CERAMIC BRAKES INSTALLED!', '#ffaa00');
+  } else if (type === 'super_turbo') {
+    baseMaxSpeed += 4500;
+    turboCount += 2;
+    unlockAchievement('twin_turbo');
+    if (turboCount >= 4) unlockAchievement('turbo_x2');
+    showPopup('TRIPLE-SCROLL TURBO ONLINE!', '#00f3ff');
+  } else if (type === 'wire_shield') {
+    invulnTimer = Math.max(invulnTimer, 4.0);
+    shieldCount++;
+    if (shieldCount >= 3) unlockAchievement('shield_buyer');
+    showPopup('4.0s WIRE-SHIELD ACTIVE!', '#00f3ff');
+  } else if (type === 'scout_bounty') {
+    score += 800;
+    showPopup('+800 CYBER SCOUT BOUNTY!', '#ffe600');
+  } else if (type === 'mini_nos') {
+    nitro = Math.min(100, nitro + 40);
+    showPopup('+40% N2O CHARGED!', '#ff007f');
+  } else if (type === 'dampener') {
+    shake = 0;
+    brakeMultiplier += 0.15;
+    showPopup('SUSPENSION DAMPENED!', '#00f3ff');
+  } else if (type === 'charm') {
+    score += 2200;
+    showPopup('+2,200 DATA-FLOWER BOUNTY!', '#00ff88');
+  } else if (type === 'popup_spd') {
+    baseMaxSpeed += 1900;
+    turboCount++;
+    unlockAchievement('twin_turbo');
+    showPopup('SPEED TUNING APPLIED!', '#00f3ff');
+  } else if (type === 'crown') {
+    score += 7500;
+    showPopup('+7,500 ROYAL CROWN BOUNTY!', '#ffe600');
+  } else if (type === 'aero_link') {
+    steerBoostFactor += 0.12;
+    showPopup('AERO STEERING UPGRADED!', '#00f3ff');
+  } else if (type === 'cyber_core') {
+    baseMaxSpeed += 2800;
+    turboCount++;
+    unlockAchievement('twin_turbo');
+    showPopup('CYBER THRUSTER CORE ONLINE!', '#ff007f');
   }
   playSfx(880, 'sine', 0.18, 0.18);
   syncHud(true);
@@ -643,6 +1814,10 @@ function closeShop() {
 }
 
 function startGame() {
+  if (refreshLandscapeLock()) {
+    playSfx(180, 'sawtooth', 0.16, 0.14);
+    return;
+  }
   initAudio();
   resetEntities();
   pos = 0;
@@ -650,25 +1825,59 @@ function startGame() {
   nextShopKm = SHOP_INTERVAL_KM;
   shopServedForKm = 0;
   shopExitRunwayEnd = 0;
+  lastRoadmapMilestoneIdx = 0;
   playerX = 0;
   speed = 0;
   baseMaxSpeed = 14500;
+  brakeMultiplier = 1.0;
+  fuelDrainFactor = 1.0;
+  nitroThrustBonus = 0;
+  turboCount = 0;
+  brakeCount = 0;
+  shieldCount = 0;
   nitro = 100;
   fuel = 100;
   score = 0;
-  bananasCollected = 0;
+  bananasCollected = pocketActive ? pocketStoredBananas : 0;
+  runBananasTotal = bananasCollected;
+  nearMissStreak = 0;
+  runNearMisses = 0;
+  runMaxKmh = 0;
+  challengeIndex = 0;
+  challengesCompletedRun = 0;
+  activeChallenge = null;
+  brakeTestArmed = false;
   invulnTimer = 5.0;
+  crashTimer = 0;
+  crashRollAngle = 0;
+  crashSpinVel = 0;
+  crashCamLift = 0;
+  crashFlashAlpha = 0;
+  crashSparks = [];
   state = 'PLAY';
+  syncChallengeUI();
   document.getElementById('overlay').style.display = 'none';
   document.getElementById('shop-modal').style.display = 'none';
+  document.getElementById('achv-modal').style.display = 'none';
+  document.getElementById('quest-modal').style.display = 'none';
   ensureOnlineBgm();
 }
 
-document.getElementById('start-btn').addEventListener('click', startGame);
+document.addEventListener('click', (e) => {
+  const target = e.target && e.target.closest ? e.target : null;
+  if (!target) return;
+  if (target.closest('#start-btn')) {
+    e.preventDefault();
+    e.stopPropagation();
+    startGame();
+  }
+}, true);
+
 
 function syncHud(force) {
+  const curKm = totalDistUnits / UNITS_PER_KM;
   const sStr = String(Math.floor(score));
-  const dStr = (totalDistUnits / UNITS_PER_KM).toFixed(2) + ' km';
+  const dStr = curKm.toFixed(2) + ' km';
   const bStr = String(bananasCollected);
   const spdStr = String(Math.floor(speed / 45));
   const nPct = nitro.toFixed(1) + '%';
@@ -745,7 +1954,39 @@ function loop(now) {
 
   if (state === 'MENU') {
     pos = (pos + 5200 * dt) % trackLen;
+  } else if (state === 'CRASHING') {
+    crashTimer -= dt;
+    speed = Math.max(0, speed - 9500 * dt);
+    pos = (pos + speed * dt) % trackLen;
+    totalDistUnits += speed * dt;
+    crashRollAngle += crashSpinVel * dt;
+    crashSpinVel *= Math.pow(0.22, dt);
+    crashCamLift = Math.sin(Math.min(1, (1.25 - Math.max(0, crashTimer)) / 0.55) * Math.PI) * 34;
+    crashFlashAlpha = Math.max(0, crashFlashAlpha - dt * 2.4);
+    shake = Math.max(0, shake - 18 * dt);
+    if (Math.random() < 0.75 && speed > 400) {
+      spawnCrashSparks(W * 0.5 + (Math.random() - 0.5) * 90, H * 0.76, 4);
+    }
+    if (osc && audioCtx) {
+      osc.frequency.setTargetAtTime(28 + (speed / baseMaxSpeed) * 40, audioCtx.currentTime, 0.05);
+    }
+    syncHud(false);
+    if (crashTimer <= 0) {
+      state = 'OVER';
+      finalizeCrashGameOver();
+    }
   } else if (state === 'PLAY') {
+    // Timed challenge countdown
+    if (activeChallenge && activeChallenge.timed) {
+      activeChallenge.timeLeft -= dt;
+      if (activeChallenge.timeLeft <= 0) {
+        playSfx(190, 'sawtooth', 0.25, 0.15);
+        clearActiveChallenge(`TIME UP ON ${activeChallenge.name}! QUEST FAILED`);
+      } else {
+        syncChallengeUI();
+      }
+    }
+
     if (totalDistUnits > shopZoneEnd && shopServedForKm !== nextShopKm) {
       showPopup(`MISSED ${nextShopKm} KM PIT SHOP! NEXT AT ${nextShopKm + SHOP_INTERVAL_KM} KM`, '#ffaa00');
       nextShopKm += SHOP_INTERVAL_KM;
@@ -764,11 +2005,14 @@ function loop(now) {
       setBanner('', '', '');
     }
 
-    const targetTop = isNitro ? baseMaxSpeed * 1.42 : baseMaxSpeed;
+    const targetTop = isNitro ? baseMaxSpeed * (1.42 + nitroThrustBonus) : baseMaxSpeed;
     const accel = isNitro ? 13000 : 7200;
 
+    // --- BASE BRAKING POWER (17000) + BRAKES UPGRADES ---
+    const brakeForce = 17000 * brakeMultiplier;
+
     if (keys.brake) {
-      speed -= 17000 * dt;
+      speed -= brakeForce * dt;
     } else if ((keys.gas || isNitro) && fuel > 0) {
       if (speed < targetTop) speed += accel * dt;
       else speed -= 5000 * dt;
@@ -777,13 +2021,35 @@ function loop(now) {
     }
     speed = Math.max(0, speed);
 
+    const currentKmh = Math.floor(speed / 45);
+    if (currentKmh > runMaxKmh) runMaxKmh = currentKmh;
+    if (currentKmh >= 340) unlockAchievement('speed_220');
+    if (currentKmh >= 410) unlockAchievement('speed_320');
+    if (currentKmh >= 475) unlockAchievement('speed_380');
+
+    // Exciting Challenge Checks: High Speed Cruise & Ceramic Brake Test
+    if (activeChallenge) {
+      if (activeChallenge.type === 'highspeed_time' && currentKmh >= 360) {
+        advanceChallenge('highspeed_time', dt, false);
+      } else if (activeChallenge.type === 'brake_test') {
+        if (!brakeTestArmed && currentKmh >= 345) {
+          brakeTestArmed = true;
+          showPopup('345+ KM/H REACHED! BRAKE BELOW 50!', '#ffe600');
+          syncChallengeUI();
+        } else if (brakeTestArmed && currentKmh <= 50) {
+          advanceChallenge('brake_test', 1, false);
+        }
+      }
+    }
+
     if (speed > 200) {
-      fuel = Math.max(0, fuel - (0.65 + (speed / baseMaxSpeed) * 0.75) * dt);
+      fuel = Math.max(0, fuel - (0.65 + (speed / baseMaxSpeed) * 0.75) * fuelDrainFactor * dt);
     }
 
     if (isNitro) {
       nitro = Math.max(0, nitro - 24 * dt);
       shake = 3.2;
+      advanceChallenge('nitro', dt, false);
     } else {
       shake = Math.max(0, shake - 15 * dt);
     }
@@ -791,9 +2057,29 @@ function loop(now) {
     const stepDist = speed * dt;
     pos = (pos + stepDist) % trackLen;
     totalDistUnits += stepDist;
+    const curKm = totalDistUnits / UNITS_PER_KM;
+    if (curKm > bestDistKm) bestDistKm = curKm;
+    if (curKm >= 15) unlockAchievement('dist_5km');
+    if (curKm >= 30) unlockAchievement('dist_15km');
+    if (curKm >= 50) unlockAchievement('dist_30km');
+    if (curKm >= 80) unlockAchievement('dist_45km');
+    if (score >= 60000) unlockAchievement('bounty_15k');
+    if (score >= 120000) unlockAchievement('bounty_30k');
+    advanceChallenge('dist', stepDist / UNITS_PER_KM, false);
+
+    // Check Roadmap Milestone Arrival
+    if (lastRoadmapMilestoneIdx + 1 < ROADMAP_MILESTONES.length) {
+      const nextM = ROADMAP_MILESTONES[lastRoadmapMilestoneIdx + 1];
+      if (curKm >= nextM.km) {
+        lastRoadmapMilestoneIdx++;
+        score += 300;
+        playSfx(820, 'triangle', 0.22, 0.18);
+        showPopup(`ROADMAP MILESTONE (${nextM.km} KM): ${nextM.title}! +300`, '#00f3ff');
+      }
+    }
 
     const speedRatio = speed / baseMaxSpeed;
-    const steerForce = 2.35 * dt * Math.min(1.15, speedRatio * 1.35);
+    const steerForce = 2.35 * steerBoostFactor * dt * Math.min(1.15, speedRatio * 1.35);
     if (keys.left && speed > 120) { playerX -= steerForce; steerTilt = Math.max(-1, steerTilt - 8 * dt); }
     else if (keys.right && speed > 120) { playerX += steerForce; steerTilt = Math.min(1, steerTilt + 8 * dt); }
     else { steerTilt *= 0.85; }
@@ -810,6 +2096,7 @@ function loop(now) {
     }
 
     score += (stepDist / 1000) * 1.4 * (isNitro ? 1.5 : 1);
+    if (score >= 25000) unlockAchievement('bounty_5k');
 
     if (osc && audioCtx) {
       osc.frequency.setTargetAtTime(42 + (speed / baseMaxSpeed) * 125 + (isNitro ? 38 : 0), audioCtx.currentTime, 0.05);
@@ -827,9 +2114,16 @@ function loop(now) {
       if (!bn.collected && Math.abs(dz) < 250 && Math.abs(playerX - bn.x) < 0.38) {
         bn.collected = true;
         bananasCollected += 1;
+        runBananasTotal += 1;
+        syncBananaPocketRealtime();
         score += 100;
         playSfx(940, 'sine', 0.16, 0.16);
-        showPopup('BANANA EARNED! (+100 BOUNTY)', '#ffe600');
+        showPopup('POTASSIUM! (+100 BOUNTY)', '#ffe600');
+        if (runBananasTotal >= 25) unlockAchievement('first_banana');
+        if (runBananasTotal >= 60) unlockAchievement('banana_hoarder');
+    if (runBananasTotal >= 110) unlockAchievement('banana_30');
+    if (runBananasTotal >= 180) unlockAchievement('banana_50');
+        advanceChallenge('bananas_timed', 1, false);
       } else if (dz < -2000 && bn.collected) {
         bn.collected = false;
         bn.x = LANES[(bananasCollected + i) % 3];
@@ -853,26 +2147,38 @@ function loop(now) {
       if (dz >= -40 && dz < 230) {
         const dx = Math.abs(playerX - c.x);
         if (dx < 0.33 && invulnTimer <= 0) {
-          playSfx(140, 'sawtooth', 0.5, 0.3);
-          state = 'OVER';
-          setBanner('', '', '');
-          postYtCmd('setVolume', [25]);
-          if (bgmGain && audioCtx) bgmGain.gain.setTargetAtTime(0.025, audioCtx.currentTime, 0.05);
-          if (osc) osc.frequency.value = 30;
-          document.getElementById('final-stats').style.display = 'block';
-          document.getElementById('final-stats').innerHTML =
-            `BOUNTY: <b>${Math.floor(score)}</b><br>` +
-            `DISTANCE: <b>${(totalDistUnits / UNITS_PER_KM).toFixed(2)} KM</b> &bull; BANANAS: <b>${bananasCollected}</b>`;
-          document.getElementById('start-btn').textContent = 'RACE AGAIN';
-          document.getElementById('overlay').style.display = 'flex';
+          playSfx(135, 'sawtooth', 0.55, 0.32);
+          playSfx(72, 'square', 0.38, 0.22);
+          state = 'CRASHING';
+          crashTimer = 1.25;
+          crashRollAngle = 0;
+          crashSpinVel = (playerX >= c.x ? 1 : -1) * (5.5 + Math.min(4.5, speed / 4000));
+          crashCamLift = 0;
+          crashFlashAlpha = 0.85;
+          shake = 14;
+          speed = speed * 0.42;
+          keys.gas = keys.brake = keys.nitro = keys.left = keys.right = false;
+          spawnCrashSparks(W * 0.5, H * 0.78, 36);
+          showPopup('WIPEOUT! CRASHED INTO TRAFFIC!', '#ff0055');
+          pendingOverStatsHtml =
+            `BOUNTY: <b>${Math.floor(score)}</b> &bull; TOP: <b>${runMaxKmh} KM/H</b><br>` +
+            `DIST: <b>${curKm.toFixed(2)} KM</b> (BEST: <b>${bestDistKm.toFixed(2)} KM</b>)<br>` +
+            `BANANAS: <b>${runBananasTotal}</b> &bull; QUESTS: <b>${challengesCompletedRun}</b>`;
         }
       } else if (dz < -40 && dz > -320 && !c.passed && speed > 4000) {
         const dx = Math.abs(playerX - c.x);
-        if (dx < 0.68) {
+        if (dx < 0.49) {
           c.passed = true;
-          score += 50;
+          nearMissStreak++;
+          const streakBonus = 50 * Math.min(4, nearMissStreak);
+          score += streakBonus;
+          runNearMisses++;
           playSfx(520, 'triangle', 0.18, 0.14);
-          showPopup('NEAR MISS +50!', '#00f3ff');
+          showPopup(nearMissStreak > 1 ? `NEAR MISS x${nearMissStreak} +${streakBonus}!` : 'NEAR MISS +50!', '#00f3ff');
+          if (runNearMisses >= 25) unlockAchievement('near_miss_5');
+          if (runNearMisses >= 55) unlockAchievement('near_miss_15');
+          if (runNearMisses >= 100) unlockAchievement('near_miss_30');
+          advanceChallenge('nearmiss', 1, false);
         }
       }
     }
@@ -883,9 +2189,12 @@ function loop(now) {
   // --- RENDER ---
   ctx.save();
   const isFirst = camMode === 'FIRST';
-  const riderLean = steerTilt * (isFirst ? 0.06 : 0.035);
-  if (shake > 0 && state === 'PLAY') {
+  const riderLean = (state === 'CRASHING') ? crashRollAngle : steerTilt * (isFirst ? 0.06 : 0.035);
+  if (shake > 0 && (state === 'PLAY' || state === 'CRASHING')) {
     ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2);
+  }
+  if (state === 'CRASHING' && crashCamLift > 0) {
+    ctx.translate(0, -crashCamLift);
   }
   if (riderLean !== 0) {
     ctx.translate(W * 0.5, H * 0.5);
@@ -915,6 +2224,29 @@ function loop(now) {
 
   ctx.fillStyle = '#09071a';
   ctx.fillRect(0, horizonY, W, H - horizonY);
+
+  // Static distant Cyber City skyline buildings along the background horizon
+  const bldgCount = Math.ceil(W / 38) + 2;
+  for (let b = 0; b < bldgCount; b++) {
+    const idx = b;
+    const bw = 24 + (idx % 4) * 9;
+    const bh = Math.min(horizonY * 0.52, 18 + ((idx * 17) % 44));
+    const bx = b * 38;
+    const by = horizonY - bh + 2;
+
+    ctx.fillStyle = '#0c0721';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = (idx % 2 === 0) ? 'rgba(0, 243, 255, 0.55)' : 'rgba(255, 0, 127, 0.55)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx, by, bw, bh);
+
+    // Tiny distant lit cyber windows
+    ctx.fillStyle = (idx % 3 === 0) ? '#ffe600' : '#00f3ff';
+    for (let wy = by + 5; wy < horizonY - 5; wy += 7) {
+      ctx.fillRect(bx + 4, wy, 3, 3);
+      if (bw > 30) ctx.fillRect(bx + bw - 7, wy, 3, 3);
+    }
+  }
 
   const speedRatio = Math.min(1.4, speed / baseMaxSpeed);
   const baseDepth = isFirst ? 0.92 : 0.96;
@@ -1001,7 +2333,17 @@ function loop(now) {
     if (relZ < 0) relZ += trackLen;
     if (relZ > 140 && relZ < maxDrawZ) {
       const item = renderables[rCount++];
-      item.type = 'car'; item.relZ = relZ; item.worldX = c.x * ROAD_WIDTH; item.worldY = 0; item.color = c.color;
+      item.type = 'car'; item.relZ = relZ; item.worldX = c.x * ROAD_WIDTH; item.worldY = 0; item.color = c.color; item.scaleH = 1;
+    }
+  }
+
+  for (let i = 0; i < cyberDecors.length && rCount < MAX_RENDERABLES; i++) {
+    const dec = cyberDecors[i];
+    let relZ = dec.z - pos;
+    if (relZ < 0) relZ += trackLen;
+    if (relZ > 180 && relZ < maxDrawZ) {
+      const item = renderables[rCount++];
+      item.type = dec.kind; item.relZ = relZ; item.worldX = dec.x * ROAD_WIDTH; item.worldY = 0; item.color = dec.hue; item.scaleH = dec.scaleH;
     }
   }
 
@@ -1056,6 +2398,106 @@ function loop(now) {
       ctx.fillStyle = '#ff1133';
       ctx.fillRect(sx - cw * 0.44, sy - ch * 0.34, cw * 0.22, ch * 0.16);
       ctx.fillRect(sx + cw * 0.22, sy - ch * 0.34, cw * 0.22, ch * 0.16);
+    } else if (item.type === 'building') {
+      // Sleek Deltarune Ch2 Cyber City spire with stepped crown, neon billboard & lit windows
+      const bw = sw * 0.54;
+      const bh = sw * 1.12 * (item.scaleH || 1);
+      const topW = bw * 0.72;
+
+      // Ground neon underglow shadow
+      ctx.fillStyle = 'rgba(0, 243, 255, 0.18)';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, bw * 0.62, Math.max(2, sw * 0.05), 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tapered cyber tower body
+      ctx.fillStyle = '#0e0924';
+      ctx.beginPath();
+      ctx.moveTo(sx - bw * 0.5, sy);
+      ctx.lineTo(sx - topW * 0.5, sy - bh * 0.82);
+      ctx.lineTo(sx + topW * 0.5, sy - bh * 0.82);
+      ctx.lineTo(sx + bw * 0.5, sy);
+      ctx.closePath();
+      ctx.fill();
+
+      // Stepped cyber penthouse / crown
+      ctx.fillStyle = '#1b1042';
+      ctx.fillRect(sx - topW * 0.34, sy - bh * 0.94, topW * 0.68, bh * 0.12);
+
+      // Spire antenna
+      ctx.strokeStyle = '#ffe600';
+      ctx.lineWidth = Math.max(1.2, sw * 0.012);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - bh * 0.94);
+      ctx.lineTo(sx, sy - bh * 1.12);
+      ctx.stroke();
+
+      // Neon edge trim
+      ctx.strokeStyle = item.color || '#00f3ff';
+      ctx.lineWidth = Math.max(1.4, sw * 0.016);
+      ctx.strokeRect(sx - topW * 0.34, sy - bh * 0.94, topW * 0.68, bh * 0.12);
+      ctx.beginPath();
+      ctx.moveTo(sx - bw * 0.5, sy);
+      ctx.lineTo(sx - topW * 0.5, sy - bh * 0.82);
+      ctx.lineTo(sx + topW * 0.5, sy - bh * 0.82);
+      ctx.lineTo(sx + bw * 0.5, sy);
+      ctx.stroke();
+
+      // Cyber billboard sign on facade
+      ctx.fillStyle = '#ff007f';
+      ctx.fillRect(sx - topW * 0.42, sy - bh * 0.78, topW * 0.84, bh * 0.10);
+      if (bh > 22) {
+        ctx.fillStyle = '#ffe600';
+        ctx.font = `900 ${Math.max(7, Math.floor(bw * 0.14))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('CYBER', sx, sy - bh * 0.705);
+      }
+
+      // Window grid with warm/cyan cyber lights
+      if (bh > 16) {
+        const rows = 5;
+        for (let r = 0; r < rows; r++) {
+          const t = r / rows;
+          const rowW = bw * (0.34 - t * 0.06);
+          const wy = sy - bh * (0.14 + t * 0.11);
+          const wh = Math.max(2, bh * 0.055);
+          ctx.fillStyle = (r % 2 === 0) ? '#00f3ff' : '#ff66b2';
+          ctx.fillRect(sx - rowW, wy, rowW * 0.38, wh);
+          ctx.fillStyle = (r % 3 === 0) ? '#ffe600' : '#00ff88';
+          ctx.fillRect(sx - rowW * 0.19, wy, rowW * 0.38, wh);
+          ctx.fillStyle = '#00f3ff';
+          ctx.fillRect(sx + rowW * 0.28, wy, rowW * 0.38, wh);
+        }
+      }
+    } else if (item.type === 'plant') {
+      // Deltarune Ch2 Cyber World neon data-plant / pixel-fern stem + glowing bulb
+      const pw = sw * 0.22;
+      const ph = sw * 0.42 * (item.scaleH || 1);
+      ctx.strokeStyle = '#00ff88';
+      ctx.lineWidth = Math.max(1.5, pw * 0.14);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx, sy - ph);
+      ctx.stroke();
+      // Side neon leaves
+      ctx.fillStyle = '#00f3ff';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - ph * 0.45);
+      ctx.lineTo(sx - pw * 0.65, sy - ph * 0.65);
+      ctx.lineTo(sx, sy - ph * 0.62);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - ph * 0.35);
+      ctx.lineTo(sx + pw * 0.65, sy - ph * 0.55);
+      ctx.lineTo(sx, sy - ph * 0.52);
+      ctx.closePath();
+      ctx.fill();
+      // Glowing data-fruit / blossom on top
+      ctx.fillStyle = item.color || '#ff007f';
+      ctx.beginPath();
+      ctx.arc(sx, sy - ph - pw * 0.22, Math.max(3, pw * 0.34), 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
@@ -1131,6 +2573,30 @@ function loop(now) {
     ctx.fillStyle = '#0a0d18';
     ctx.fillRect(-hoodW * 0.54, -8, hoodW * 1.08, 8);
 
+    if (isNitro) {
+      const flicker = 0.75 + Math.random() * 0.45;
+      const flameLen = hoodH * 0.36 * flicker;
+      const pipeOffsets = [-hoodW * 0.34, hoodW * 0.34];
+      for (let p = 0; p < pipeOffsets.length; p++) {
+        const px = pipeOffsets[p];
+        ctx.fillStyle = 'rgba(255, 0, 127, 0.85)';
+        ctx.beginPath();
+        ctx.moveTo(px - 6, -4);
+        ctx.lineTo(px + 6, -4);
+        ctx.lineTo(px, -4 + flameLen);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#00f3ff';
+        ctx.beginPath();
+        ctx.moveTo(px - 3, -4);
+        ctx.lineTo(px + 3, -4);
+        ctx.lineTo(px, -4 + flameLen * 0.55);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
     if (invulnTimer > 0 && state === 'PLAY') {
       ctx.strokeStyle = '#00f3ff';
       ctx.lineWidth = 3;
@@ -1175,9 +2641,34 @@ function loop(now) {
     ctx.fillRect(0, 0, W, H);
   }
 
+  if (crashSparks.length > 0) {
+    for (let i = crashSparks.length - 1; i >= 0; i--) {
+      const sp = crashSparks[i];
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.vy += 680 * dt;
+      sp.life -= dt;
+      if (sp.life <= 0) {
+        crashSparks.splice(i, 1);
+        continue;
+      }
+      ctx.globalAlpha = Math.max(0, sp.life / sp.maxLife);
+      ctx.fillStyle = sp.color;
+      ctx.fillRect(sp.x - sp.size * 0.5, sp.y - sp.size * 0.5, sp.size, sp.size);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  if (crashFlashAlpha > 0) {
+    ctx.fillStyle = `rgba(255, 240, 250, ${crashFlashAlpha * 0.55})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
   ctx.restore();
-  requestAnimationFrame(loop);
+  refreshLandscapeLock();
+requestAnimationFrame(loop);
 }
+refreshLandscapeLock();
 requestAnimationFrame(loop);
 </script>
 </body>
