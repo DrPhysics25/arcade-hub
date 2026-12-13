@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TEAM HOMIE // GOLDEN NUKE CHESS</title>
+  <style>
+    * { box-sizing: border-box; touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: #0b0d12;
+      color: #f4f6fb;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    .hud {
+      width: 94vw;
+      max-width: 460px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      gap: 8px;
+    }
+    .badge {
+      background: #1b2030;
+      border: 1px solid #2e3752;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+    .status {
+      color: #fbbf24;
+      font-size: 0.78rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: right;
+    }
+    .board-wrap {
+      position: relative;
+      width: 94vw;
+      height: 94vw;
+      max-width: 460px;
+      max-height: 460px;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 10px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+      display: block;
+    }
+    .breath-screen {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.85s ease;
+    }
+    .breath-screen.visible {
+      opacity: 1;
+      pointer-events: all;
+    }
+    .breath-text {
+      font-size: clamp(1.8rem, 7vw, 3rem);
+      font-weight: 800;
+      letter-spacing: 3px;
+      color: #e2e8f0;
+      text-align: center;
+      padding: 0 20px;
+      transition: opacity 0.35s ease;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 10;
+      padding: 16px;
+    }
+    .overlay.active { display: flex; }
+    .wasted-overlay {
+      background: rgba(15, 5, 8, 0.86);
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .win-overlay {
+      background: rgba(6, 24, 15, 0.88);
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .promo-overlay {
+      background: rgba(11, 13, 18, 0.9);
+      animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 12;
+    }
+    @keyframes popIn {
+      from { transform: scale(1.14); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .wasted-title {
+      font-size: clamp(2.6rem, 11vw, 4.2rem);
+      font-weight: 950;
+      letter-spacing: 6px;
+      color: #ef4444;
+      text-shadow: 0 4px 0 #450a0a;
+      margin: 0 0 8px 0;
+    }
+    .win-title {
+      font-size: clamp(2.4rem, 10.5vw, 3.9rem);
+      font-weight: 950;
+      letter-spacing: 4px;
+      color: #4ade80;
+      text-shadow: 0 4px 0 #064e3b;
+      margin: 0 0 8px 0;
+    }
+    .wasted-sub, .win-sub {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #fde68a;
+      margin-bottom: 18px;
+    }
+    .promo-title {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #fbbf24;
+      letter-spacing: 1px;
+      margin-bottom: 14px;
+    }
+    .promo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      width: 100%;
+      max-width: 320px;
+    }
+    .promo-choice {
+      background: #1b2234;
+      border: 1px solid #394666;
+      color: #fff;
+      border-radius: 12px;
+      padding: 10px 6px;
+      font-weight: 800;
+      font-size: 0.78rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      box-shadow: 0 4px 0 #0f1421;
+    }
+    .promo-choice span.glyph { font-size: 1.7rem; line-height: 1.1; }
+    .promo-choice.king-choice {
+      border-color: #fbbf24;
+      background: #2b210b;
+      color: #fde047;
+      box-shadow: 0 4px 0 #78350f;
+    }
+    button {
+      background: #ff3b5c;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-weight: 900;
+      font-size: 0.88rem;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #a81c34;
+    }
+    button:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #a81c34;
+    }
+    .action-btn {
+      background: #fbbf24;
+      color: #111827;
+      box-shadow: 0 4px 0 #b45309;
+    }
+    .action-btn.win-btn {
+      background: #4ade80;
+      color: #052e16;
+      box-shadow: 0 4px 0 #15803d;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <div class="badge" id="turnLabel">YOUR TURN (WHITE)</div>
+    <div class="status" id="statusLabel">STAINS BLOCK ALL SIDES ANYWHERE</div>
+  </div>
+  <div class="board-wrap">
+    <canvas id="board"></canvas>
+
+    <div class="overlay promo-overlay" id="promoOverlay">
+      <div class="promo-title">PROMOTE PAWN TO...</div>
+      <div class="promo-grid" id="promoGrid"></div>
+    </div>
+
+    <div class="overlay wasted-overlay" id="wastedOverlay">
+      <div class="wasted-title">WASTED</div>
+      <div class="wasted-sub" id="wastedReason">NO LEGAL MOVES / KING FALLEN</div>
+      <button class="action-btn" id="wastedRestartBtn">RESTART MATCH</button>
+    </div>
+
+    <div class="overlay win-overlay" id="winOverlay">
+      <div class="win-title">YOU WON</div>
+      <div class="win-sub" id="winReason">CHECKMATE ON BLACK</div>
+      <button class="action-btn win-btn" id="winRestartBtn">RESTART MATCH</button>
+    </div>
+  </div>
+
+  <div class="breath-screen" id="breathScreen">
+    <div class="breath-text" id="breathText">Breath in...</div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("board");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const turnLabel = document.getElementById("turnLabel");
+    const statusLabel = document.getElementById("statusLabel");
+    const wastedOverlay = document.getElementById("wastedOverlay");
+    const wastedReason = document.getElementById("wastedReason");
+    const winOverlay = document.getElementById("winOverlay");
+    const winReason = document.getElementById("winReason");
+    const promoOverlay = document.getElementById("promoOverlay");
+    const promoGrid = document.getElementById("promoGrid");
+    const breathScreen = document.getElementById("breathScreen");
+    const breathText = document.getElementById("breathText");
+
+    const MOVE_ANIM_MS = 380;
+    const BOT_DELAY_MS = 850;
+    const STAIN_DURATION_MOVES = 20;
+    const STAIN_VANISH_CHANCE = 0.22; // random chance a stain disappears each turn
+
+    const GLYPHS = {
+      wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
+      bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
+    };
+
+    const PROMO_OPTIONS = [
+      { type: "Q", label: "QUEEN" },
+      { type: "R", label: "ROOK" },
+      { type: "B", label: "BISHOP" },
+      { type: "N", label: "KNIGHT" },
+      { type: "K", label: "KING 😈", isKing: true }
+    ];
+
+    const VALUES = { P: 10, N: 32, B: 34, R: 52, Q: 95, K: 500 };
+    const CENTER_BONUS = [
+      [0, 0, 0, 0, 0, 0, 0, 0],
+      [0, 1, 1, 1, 1, 1, 1, 0],
+      [0, 1, 2, 3, 3, 2, 1, 0],
+      [0, 1, 3, 5, 5, 3, 1, 0],
+      [0, 1, 3, 5, 5, 3, 1, 0],
+      [0, 1, 2, 3, 3, 2, 1, 0],
+      [0, 1, 1, 1, 1, 1, 1, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0]
+    ];
+    const START_ROW = ["R", "N", "B", "Q", "K", "B", "N", "R"];
+    const NUKE_COLS = new Set([0, 2, 4, 6]);
+
+    // Lightweight procedural SFX with small preallocated noise buffer (zero nuke lag)
+    const SFX = (() => {
+      let audioCtx = null;
+      let noiseBuffer = null;
+
+      function ensureCtx() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        if (!noiseBuffer && audioCtx) {
+          const len = (audioCtx.sampleRate * 0.25) | 0;
+          noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+        return audioCtx;
+      }
+
+      function playMove() {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(75, now + 0.08);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain).connect(c.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+
+      function playKill() {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const g1 = c.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.2);
+        g1.gain.setValueAtTime(0.26, now);
+        g1.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+        osc.connect(g1).connect(c.destination);
+        osc.start(now);
+        osc.stop(now + 0.21);
+      }
+
+      function playSniper() {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const g2 = c.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
+        g2.gain.setValueAtTime(0.3, now);
+        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(g2).connect(c.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+
+      // Fast, zero-lag nuke boom
+      function playNuke() {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime;
+        const osc = c.createOscillator();
+        const g1 = c.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(95, now);
+        osc.frequency.exponentialRampToValueAtTime(28, now + 0.32);
+        g1.gain.setValueAtTime(0.42, now);
+        g1.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.connect(g1).connect(c.destination);
+        osc.start(now);
+        osc.stop(now + 0.34);
+      }
+
+      function playCheck() {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime;
+        [520, 680].forEach((freq, idx) => {
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+          g.gain.setValueAtTime(0.14, now + idx * 0.08);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.12);
+          osc.connect(g).connect(c.destination);
+          osc.start(now + idx * 0.08);
+          osc.stop(now + idx * 0.08 + 0.12);
+        });
+      }
+
+      function playWin() {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime;
+        [440, 554, 659, 880].forEach((freq, idx) => {
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+          g.gain.setValueAtTime(0.22, now + idx * 0.09);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.25);
+          osc.connect(g).connect(c.destination);
+          osc.start(now + idx * 0.09);
+          osc.stop(now + idx * 0.09 + 0.25);
+        });
+      }
+
+      function playWasted() {
+        const c = ensureCtx();
+        if (!c) return;
+        const now = c.currentTime;
+        [310, 260, 195, 130].forEach((freq, idx) => {
+          const osc = c.createOscillator();
+          const g = c.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+          g.gain.setValueAtTime(0.2, now + idx * 0.12);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 0.28);
+          osc.connect(g).connect(c.destination);
+          osc.start(now + idx * 0.12);
+          osc.stop(now + idx * 0.12 + 0.28);
+        });
+      }
+
+      return { playMove, playKill, playSniper, playNuke, playCheck, playWin, playWasted };
+    })();
+
+    let stainGrid = [];
+    let grid = [];
+    let turn = "w";
+    let selected = null;
+    let selectedTargets = new Set();
+    let cachedLegalMoves = [];
+    let shake = 0;
+    let particles = [];
+    let size = 400;
+    let botTimer = null;
+    let breathTimer = null;
+    let breathPhaseTimer = null;
+    let isAnimating = false;
+    let isBreathing = false;
+    let pendingPromotion = null;
+    let matchEnded = false;
+    let checkedSide = null;
+    let checkedKingKeys = new Set();
+
+    function makePiece(color, type, col, row) {
+      return {
+        color,
+        type,
+        nuke: type === "P" && NUKE_COLS.has(col),
+        moved: false,
+        visR: row,
+        visC: col
+      };
+    }
+
+    function clearBreathTimers() {
+      if (breathTimer) clearTimeout(breathTimer);
+      if (breathPhaseTimer) clearTimeout(breathPhaseTimer);
+      breathTimer = null;
+      breathPhaseTimer = null;
+    }
+
+    // Schedules random intervals (14s - 28s) for the breathing blackout + board scramble
+    function scheduleRandomBreathEvent() {
+      clearBreathTimers();
+      if (matchEnded) return;
+      const delay = 14000 + Math.random() * 14000;
+      breathTimer = setTimeout(() => {
+        if (matchEnded || isAnimating || pendingPromotion || isBreathing) {
+          scheduleRandomBreathEvent();
+          return;
+        }
+        startBreathBlackout();
+      }, delay);
+    }
+
+    function shuffleBoardWildly() {
+      const pieces = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (grid[r][c]) {
+            pieces.push(grid[r][c]);
+            grid[r][c] = null;
+          }
+        }
+      }
+
+      // Build all 64 square indices and Fisher-Yates shuffle them
+      const coords = Array.from({ length: 64 }, (_, i) => i);
+      for (let i = coords.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = coords[i];
+        coords[i] = coords[j];
+        coords[j] = tmp;
+      }
+
+      // Place pieces in wildly scattered coordinates
+      for (let i = 0; i < pieces.length; i++) {
+        const idx = coords[i];
+        const nr = (idx / 8) | 0;
+        const nc = idx % 8;
+        const p = pieces[i];
+        p.visR = nr;
+        p.visC = nc;
+        grid[nr][nc] = p;
+      }
+
+      selected = null;
+      selectedTargets.clear();
+      checkedSide = isKingInCheck(grid, stainGrid, turn) ? turn : null;
+      refreshTurnCache();
+    }
+
+    function startBreathBlackout() {
+      if (botTimer) clearTimeout(botTimer);
+      isBreathing = true;
+      selected = null;
+      selectedTargets.clear();
+      breathText.textContent = "Breath in...";
+      breathScreen.classList.add("visible");
+
+      // After 2 seconds, switch text to "Breath out..."
+      breathPhaseTimer = setTimeout(() => {
+        breathText.textContent = "Breath out...";
+
+        // After another 2 seconds, shuffle the board wildly and return to normal gameplay
+        breathPhaseTimer = setTimeout(() => {
+          shuffleBoardWildly();
+          breathScreen.classList.remove("visible");
+          isBreathing = false;
+          statusLabel.textContent = "BOARD SCRAMBLED — GAME ON!";
+          updateHud();
+          scheduleRandomBreathEvent();
+
+          if (!matchEnded && turn === "b") {
+            botTimer = setTimeout(makeBotMove, BOT_DELAY_MS);
+          }
+        }, 2000);
+      }, 2000);
+    }
+
+    function refreshTurnCache() {
+      if (matchEnded) {
+        cachedLegalMoves = [];
+        selectedTargets.clear();
+        return;
+      }
+      cachedLegalMoves = getLegalMoves(grid, stainGrid, turn);
+      checkedKingKeys.clear();
+      if (checkedSide) {
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const p = grid[r][c];
+            if (p && p.color === checkedSide && p.type === "K") {
+              checkedKingKeys.add(r * 8 + c);
+            }
+          }
+        }
+      }
+      updateSelectedTargets();
+    }
+
+    function updateSelectedTargets() {
+      selectedTargets.clear();
+      if (!selected) return;
+      for (let i = 0; i < cachedLegalMoves.length; i++) {
+        const m = cachedLegalMoves[i];
+        if (m.fr === selected.r && m.fc === selected.c) {
+          selectedTargets.add(m.tr * 8 + m.tc);
+        }
+      }
+    }
+
+    function initBoard() {
+      if (botTimer) clearTimeout(botTimer);
+      clearBreathTimers();
+      breathScreen.classList.remove("visible");
+      wastedOverlay.classList.remove("active");
+      winOverlay.classList.remove("active");
+      promoOverlay.classList.remove("active");
+      pendingPromotion = null;
+      isAnimating = false;
+      isBreathing = false;
+      matchEnded = false;
+      checkedSide = null;
+      particles.length = 0;
+
+      grid = Array.from({ length: 8 }, () => Array(8).fill(null));
+      stainGrid = Array.from({ length: 8 }, () => Array(8).fill(null));
+
+      for (let c = 0; c < 8; c++) {
+        grid[0][c] = makePiece("b", START_ROW[c], c, 0);
+        grid[1][c] = makePiece("b", "P", c, 1);
+        grid[6][c] = makePiece("w", "P", c, 6);
+        grid[7][c] = makePiece("w", START_ROW[c], c, 7);
+      }
+      turn = "w";
+      selected = null;
+      refreshTurnCache();
+      statusLabel.textContent = "STAINS BLOCK ALL SIDES ANYWHERE";
+      updateHud();
+      scheduleRandomBreathEvent();
+    }
+
+    function countKings(board, color) {
+      let count = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (p && p.color === color && p.type === "K") count++;
+        }
+      }
+      return count;
+    }
+
+    function updateHud() {
+      if (matchEnded) {
+        turnLabel.textContent = "MATCH OVER";
+        return;
+      }
+      turnLabel.textContent = turn === "w" ? "YOUR TURN (WHITE)" : "BOT CALCULATING...";
+    }
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      size = rect.width;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function spawnBurst(r, c, color = "#ff3b5c", count = 10) {
+      if (particles.length > 90) particles.splice(0, particles.length - 90);
+      const tile = size / 8;
+      const cx = (c + 0.5) * tile;
+      const cy = (r + 0.5) * tile;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const speed = 1.2 + Math.random() * 3.0;
+        particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          color
+        });
+      }
+      shake = Math.max(shake, 8);
+    }
+
+    function isStainBlocked(stainMap, r, c) {
+      const cell = stainMap[r][c];
+      return cell !== null && cell.turns > 0;
+    }
+
+    function isPseudoValidMoveOn(board, stainMap, fr, fc, tr, tc) {
+      if (fr === tr && fc === tc) return false;
+      if (tr < 0 || tr > 7 || tc < 0 || tc > 7) return false;
+      if (isStainBlocked(stainMap, tr, tc)) return false;
+
+      const piece = board[fr][fc];
+      if (!piece) return false;
+      const side = piece.color;
+
+      const target = board[tr][tc];
+      const dr = tr - fr;
+      const dc = tc - fc;
+      const adr = dr < 0 ? -dr : dr;
+      const adc = dc < 0 ? -dc : dc;
+      const type = piece.type;
+
+      if (type === "N") return (adr === 2 && adc === 1) || (adr === 1 && adc === 2);
+      if (type === "K") return adr <= 1 && adc <= 1;
+      if (type === "R" || type === "B" || type === "Q") {
+        const straight = dr === 0 || dc === 0;
+        const diag = adr === adc;
+        if (type === "R" && !straight) return false;
+        if (type === "B" && !diag) return false;
+        if (type === "Q" && !straight && !diag) return false;
+
+        const stepR = dr > 0 ? 1 : dr < 0 ? -1 : 0;
+        const stepC = dc > 0 ? 1 : dc < 0 ? -1 : 0;
+        let cr = fr + stepR;
+        let cc = fc + stepC;
+        while (cr !== tr || cc !== tc) {
+          if (board[cr][cc] || isStainBlocked(stainMap, cr, cc)) return false;
+          cr += stepR;
+          cc += stepC;
+        }
+        return true;
+      }
+      if (type === "P") {
+        const dir = side === "w" ? -1 : 1;
+        const startRow = side === "w" ? 6 : 1;
+        if (dc === 0 && !target) {
+          if (dr === dir) return true;
+          if (fr === startRow && dr === dir * 2 && !board[fr + dir][fc] && !isStainBlocked(stainMap, fr + dir, fc)) {
+            return true;
+          }
+        }
+        if (adc === 1 && dr === dir && target) return true;
+      }
+      return false;
+    }
+
+    function isSquareAttackedBy(board, stainMap, tr, tc, attackerColor, ignoreBishops = false) {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (!p || p.color !== attackerColor) continue;
+          if (ignoreBishops && p.type === "B") continue;
+          if (isPseudoValidMoveOn(board, stainMap, r, c, tr, tc)) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function isKingInCheck(board, stainMap, kingColor) {
+      const enemy = kingColor === "w" ? "b" : "w";
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (p && p.color === kingColor && p.type === "K") {
+            if (isSquareAttackedBy(board, stainMap, r, c, enemy, true)) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+
+    function cloneBoard(board) {
+      const copy = new Array(8);
+      for (let r = 0; r < 8; r++) {
+        const row = board[r];
+        const newRow = new Array(8);
+        for (let c = 0; c < 8; c++) {
+          const p = row[c];
+          newRow[c] = p ? { color: p.color, type: p.type, nuke: p.nuke, moved: p.moved, visR: p.visR, visC: p.visC } : null;
+        }
+        copy[r] = newRow;
+      }
+      return copy;
+    }
+
+    function cloneStains(stainMap) {
+      const copy = new Array(8);
+      for (let r = 0; r < 8; r++) {
+        const row = stainMap[r];
+        const newRow = new Array(8);
+        for (let c = 0; c < 8; c++) {
+          const b = row[c];
+          newRow[c] = b ? { turns: b.turns } : null;
+        }
+        copy[r] = newRow;
+      }
+      return copy;
+    }
+
+    // Decrements stain timers AND gives each stain a random chance to disappear
+    function tickStainTimers(stainMap) {
+      let vanishedCount = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const cell = stainMap[r][c];
+          if (cell) {
+            if (Math.random() < STAIN_VANISH_CHANCE) {
+              stainMap[r][c] = null;
+              vanishedCount++;
+              continue;
+            }
+            cell.turns--;
+            if (cell.turns <= 0) stainMap[r][c] = null;
+          }
+        }
+      }
+      return vanishedCount;
+    }
+
+    function spillRandomStainsAnywhere(board, stainMap, visual = false) {
+      const candidates = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (!board[r][c] && !stainMap[r][c]) {
+            candidates.push(r * 8 + c);
+          }
+        }
+      }
+
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = candidates[i];
+        candidates[i] = candidates[j];
+        candidates[j] = tmp;
+      }
+
+      const maxCount = Math.min(6, candidates.length);
+      if (maxCount === 0) return;
+      const count = 1 + Math.floor(Math.random() * maxCount);
+
+      for (let i = 0; i < count; i++) {
+        const idx = candidates[i];
+        const sr = (idx / 8) | 0;
+        const sc = idx % 8;
+        stainMap[sr][sc] = { turns: STAIN_DURATION_MOVES };
+        if (visual) spawnBurst(sr, sc, "#dc2626", 5);
+      }
+    }
+
+    function applyMoveToBoard(board, stainMap, fr, fc, tr, tc, visual = false, promoType = "Q") {
+      const moving = board[fr][fc];
+      const captured = board[tr][tc];
+
+      if (moving) {
+        moving.visR = tr;
+        moving.visC = tc;
+        moving.moved = true;
+      }
+
+      board[tr][tc] = moving;
+      board[fr][fc] = null;
+
+      let needsPlayerPromotion = false;
+      let promotedTo = null;
+
+      if (moving && moving.type === "P") {
+        const hitBackRank = (moving.color === "w" && tr === 0) || (moving.color === "b" && tr === 7);
+        if (hitBackRank) {
+          if (moving.color === "w" && visual) {
+            needsPlayerPromotion = true;
+          } else {
+            moving.type = promoType;
+            moving.nuke = false;
+            promotedTo = promoType;
+          }
+        }
+      }
+
+      let exploded = false;
+      let stainSpilled = false;
+      const killedByBishop = Boolean(captured && moving && moving.type === "B");
+
+      if (captured) {
+        const isGoldenPawn = captured.type === "P" && captured.nuke;
+        const isArmedNuke = isGoldenPawn && captured.moved;
+
+        if (isArmedNuke) {
+          exploded = true;
+          for (let rr = tr - 1; rr <= tr + 1; rr++) {
+            for (let cc = tc - 1; cc <= tc + 1; cc++) {
+              if (rr >= 0 && rr <= 7 && cc >= 0 && cc <= 7) {
+                board[rr][cc] = null;
+              }
+            }
+          }
+          if (visual) {
+            shake = 14;
+            spawnBurst(tr, tc, "#ff3b5c", 16);
+          }
+        } else {
+          if (captured.type === "P" && !isGoldenPawn) {
+            stainSpilled = true;
+            spillRandomStainsAnywhere(board, stainMap, visual);
+          }
+          if (visual) {
+            spawnBurst(tr, tc, killedByBishop ? "#ef4444" : isGoldenPawn ? "#facc15" : "#38bdf8", 10);
+          }
+        }
+      }
+
+      return {
+        captured,
+        exploded,
+        stainSpilled,
+        killedByBishop,
+        needsPlayerPromotion,
+        promotedTo
+      };
+    }
+
+    function isLegalMoveOn(board, stainMap, fr, fc, tr, tc) {
+      if (!isPseudoValidMoveOn(board, stainMap, fr, fc, tr, tc)) return false;
+      const piece = board[fr][fc];
+      if (!piece) return false;
+      const side = piece.color;
+      const simBoard = cloneBoard(board);
+      const simStains = cloneStains(stainMap);
+      applyMoveToBoard(simBoard, simStains, fr, fc, tr, tc, false, "Q");
+      if (countKings(simBoard, side) === 0) return false;
+      return !isKingInCheck(simBoard, simStains, side);
+    }
+
+    function getLegalMoves(board, stainMap, side) {
+      const moves = [];
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (p && p.color === side) {
+            for (let tr = 0; tr < 8; tr++) {
+              for (let tc = 0; tc < 8; tc++) {
+                if (isLegalMoveOn(board, stainMap, r, c, tr, tc)) {
+                  moves.push({ fr: r, fc: c, tr, tc });
+                }
+              }
+            }
+          }
+        }
+      }
+      return moves;
+    }
+
+    function triggerWin(reasonText = "CHECKMATE ON BLACK") {
+      if (matchEnded) return;
+      matchEnded = true;
+      if (botTimer) clearTimeout(botTimer);
+      clearBreathTimers();
+      SFX.playWin();
+      winReason.textContent = reasonText;
+      winOverlay.classList.add("active");
+      updateHud();
+    }
+
+    function triggerWasted(reasonText = "CHECKMATE — NO KING DEFENSE LEFT") {
+      if (matchEnded) return;
+      matchEnded = true;
+      if (botTimer) clearTimeout(botTimer);
+      clearBreathTimers();
+      SFX.playWasted();
+      wastedReason.textContent = reasonText;
+      wastedOverlay.classList.add("active");
+      updateHud();
+    }
+
+    function evaluateBoardStateAfterMove(actingSide) {
+      const opponent = actingSide === "w" ? "b" : "w";
+      const oppInCheck = isKingInCheck(grid, stainGrid, opponent);
+      const oppLegalMoves = getLegalMoves(grid, stainGrid, opponent);
+
+      checkedSide = oppInCheck ? opponent : null;
+
+      if (oppLegalMoves.length === 0) {
+        if (opponent === "b") {
+          triggerWin(oppInCheck ? "CHECKMATE ON BLACK" : "BLACK HAS NO MOVES — YOU WIN");
+          return true;
+        } else {
+          triggerWasted(oppInCheck ? "CHECKMATE ON WHITE" : "WHITE HAS NO MOVES");
+          return true;
+        }
+      }
+
+      if (oppInCheck) {
+        SFX.playCheck();
+        statusLabel.textContent = opponent === "b" ? "CHECK ON BLACK KING!" : "CHECK! DEFEND YOUR KING!";
+      }
+      return false;
+    }
+
+    function openPromotionMenu(r, c, actingSide) {
+      pendingPromotion = { r, c, actingSide };
+      promoGrid.innerHTML = "";
+
+      for (const opt of PROMO_OPTIONS) {
+        const btn = document.createElement("button");
+        btn.className = "promo-choice" + (opt.isKing ? " king-choice" : "");
+        btn.innerHTML = `<span class="glyph">${GLYPHS["w" + opt.type]}</span><span>${opt.label}</span>`;
+        btn.addEventListener("click", () => completePlayerPromotion(opt.type));
+        promoGrid.appendChild(btn);
+      }
+
+      promoOverlay.classList.add("active");
+      statusLabel.textContent = "CHOOSE PROMOTION PIECE";
+    }
+
+    function completePlayerPromotion(chosenType) {
+      if (!pendingPromotion) return;
+      const { r, c, actingSide } = pendingPromotion;
+      const piece = grid[r][c];
+      if (piece) {
+        piece.type = chosenType;
+        piece.nuke = false;
+        SFX.playWin();
+        spawnBurst(r, c, chosenType === "K" ? "#fbbf24" : "#38bdf8", 14);
+      }
+
+      promoOverlay.classList.remove("active");
+      pendingPromotion = null;
+      statusLabel.textContent =
+        chosenType === "K" ? "UNHINGED! PROMOTED TO KING!" : `PROMOTED TO ${chosenType}!`;
+
+      const ended = evaluateBoardStateAfterMove(actingSide);
+      if (ended) return;
+
+      turn = "b";
+      refreshTurnCache();
+      updateHud();
+      if (!isBreathing) {
+        botTimer = setTimeout(makeBotMove, BOT_DELAY_MS);
+      }
+    }
+
+    function animateAndCommitMove(fr, fc, tr, tc) {
+      if (matchEnded || isBreathing) return;
+      const piece = grid[fr][fc];
+      if (!piece) return;
+
+      isAnimating = true;
+      const startR = fr;
+      const startC = fc;
+      const t0 = performance.now();
+
+      function step(now) {
+        const rawT = Math.min(1, (now - t0) / MOVE_ANIM_MS);
+        const ease = rawT < 0.5
+          ? 4 * rawT * rawT * rawT
+          : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+
+        piece.visR = startR + (tr - startR) * ease;
+        piece.visC = startC + (tc - startC) * ease;
+
+        if (rawT < 1) {
+          requestAnimationFrame(step);
+        } else {
+          piece.visR = tr;
+          piece.visC = tc;
+          isAnimating = false;
+          finalizeMove(fr, fc, tr, tc);
+        }
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    function finalizeMove(fr, fc, tr, tc) {
+      if (matchEnded) return;
+      const actingSide = turn;
+      const botPick = "Q";
+
+      const vanished = tickStainTimers(stainGrid);
+      const info = applyMoveToBoard(grid, stainGrid, fr, fc, tr, tc, true, botPick);
+
+      if (info.exploded) {
+        SFX.playNuke();
+        statusLabel.textContent = "ARMED GOLD PAWN DETONATED!";
+      } else if (info.killedByBishop) {
+        SFX.playSniper();
+        statusLabel.textContent = "sniper se headshot";
+      } else if (info.stainSpilled) {
+        SFX.playKill();
+        statusLabel.textContent = "PAWN KILLED — STAINS BLOCK BOTH SIDES";
+      } else if (info.captured) {
+        SFX.playKill();
+        statusLabel.textContent = info.captured.nuke
+          ? "GOLDEN PAWN TAKEN — NO STAINS"
+          : `${info.captured.type} TAKEN — NO PAWN STAINS`;
+      } else if (vanished > 0) {
+        SFX.playMove();
+        statusLabel.textContent = `${vanished} STAIN(S) VANISHED RANDOMLY`;
+      } else {
+        SFX.playMove();
+        statusLabel.textContent = actingSide === "b" ? "BOT PLAYED A CALCULATED MOVE" : "GAME CONTINUES...";
+      }
+
+      if (info.needsPlayerPromotion) {
+        openPromotionMenu(tr, tc, actingSide);
+        return;
+      }
+
+      const ended = evaluateBoardStateAfterMove(actingSide);
+      if (ended) return;
+
+      turn = actingSide === "w" ? "b" : "w";
+      refreshTurnCache();
+      updateHud();
+
+      if (turn === "b" && !isBreathing) {
+        botTimer = setTimeout(makeBotMove, BOT_DELAY_MS);
+      }
+    }
+
+    function evaluatePosition(board, stainMap) {
+      let score = 0;
+      let blackMobility = 0;
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (!p) continue;
+          let val = VALUES[p.type] || 10;
+          if (p.nuke) val += p.moved ? 14 : 5;
+          const pos = CENTER_BONUS[r][c] * 1.4;
+
+          if (p.color === "b") {
+            score += val + pos;
+            if (p.type !== "P" && r > 0) score += 2;
+          } else {
+            score -= val + pos;
+          }
+        }
+      }
+
+      if (isKingInCheck(board, stainMap, "w")) score += 22;
+      if (isKingInCheck(board, stainMap, "b")) score -= 24;
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (p && p.color === "b") {
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                if (isPseudoValidMoveOn(board, stainMap, r, c, r + dr, c + dc)) {
+                  blackMobility += 0.35;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      return score + blackMobility;
+    }
+
+    function makeBotMove() {
+      if (matchEnded || isBreathing) return;
+      if (isAnimating || pendingPromotion) {
+        botTimer = setTimeout(makeBotMove, 150);
+        return;
+      }
+
+      const moves = cachedLegalMoves;
+      if (moves.length === 0) {
+        if (isKingInCheck(grid, stainGrid, "b")) {
+          triggerWin("CHECKMATE ON BLACK");
+        } else {
+          triggerWin("BLACK HAS NO LEGAL MOVES");
+        }
+        return;
+      }
+
+      let bestMove = moves[0];
+      let bestScore = -Infinity;
+
+      for (let i = 0; i < moves.length; i++) {
+        const m = moves[i];
+        const simBoard = cloneBoard(grid);
+        const simStains = cloneStains(stainGrid);
+        const res = applyMoveToBoard(simBoard, simStains, m.fr, m.fc, m.tr, m.tc, false, "Q");
+
+        let s = evaluatePosition(simBoard, simStains);
+        if (res.captured && res.captured.color === "b") s -= 120;
+        if (res.exploded) s -= 60;
+        if (isSquareAttackedBy(simBoard, simStains, m.tr, m.tc, "w", true)) {
+          const movedPiece = simBoard[m.tr][m.tc];
+          if (movedPiece) {
+            s -= (VALUES[movedPiece.type] || 20) * 0.65;
+          }
+        }
+
+        s += Math.random() * 0.6;
+
+        if (s > bestScore) {
+          bestScore = s;
+          bestMove = m;
+        }
+      }
+
+      animateAndCommitMove(bestMove.fr, bestMove.fc, bestMove.tr, bestMove.tc);
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (matchEnded || isBreathing || turn !== "w" || isAnimating || pendingPromotion) return;
+      const rect = canvas.getBoundingClientRect();
+      const c = (((e.clientX - rect.left) / rect.width) * 8) | 0;
+      const r = (((e.clientY - rect.top) / rect.height) * 8) | 0;
+      if (r < 0 || r > 7 || c < 0 || c > 7) return;
+
+      if (selected && selectedTargets.has(r * 8 + c)) {
+        const fr = selected.r;
+        const fc = selected.c;
+        selected = null;
+        selectedTargets.clear();
+        animateAndCommitMove(fr, fc, r, c);
+        return;
+      }
+
+      const clicked = grid[r][c];
+      if (clicked && clicked.color === "w") {
+        let hasMove = false;
+        for (let i = 0; i < cachedLegalMoves.length; i++) {
+          if (cachedLegalMoves[i].fr === r && cachedLegalMoves[i].fc === c) {
+            hasMove = true;
+            break;
+          }
+        }
+        if (hasMove) {
+          selected = { r, c };
+          updateSelectedTargets();
+        } else {
+          selected = null;
+          selectedTargets.clear();
+          if (checkedSide === "w") {
+            statusLabel.textContent = "THAT PIECE CAN'T SAVE YOUR KING!";
+          }
+        }
+      } else {
+        selected = null;
+        selectedTargets.clear();
+      }
+    });
+
+    document.getElementById("wastedRestartBtn").addEventListener("click", initBoard);
+    document.getElementById("winRestartBtn").addEventListener("click", initBoard);
+
+    function drawGoldenPawn(cx, cy, tile, color, armed) {
+      ctx.save();
+      const r = tile * 0.36;
+      const isWhite = color === "w";
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.98, 0, Math.PI * 2);
+      ctx.fillStyle = isWhite ? "rgba(255, 255, 255, 0.42)" : "rgba(15, 23, 42, 0.48)";
+      ctx.fill();
+      ctx.lineWidth = Math.max(2, tile * 0.036);
+      ctx.strokeStyle = isWhite ? "#ffffff" : "#090d16";
+      ctx.stroke();
+
+      ctx.fillStyle = "#facc15";
+      ctx.strokeStyle = isWhite ? "#78350f" : "#090d16";
+      ctx.lineWidth = Math.max(1.5, tile * 0.03);
+
+      ctx.beginPath();
+      ctx.arc(cx, cy - r * 0.34, r * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(cx - r * 0.26, cy - r * 0.06);
+      ctx.lineTo(cx + r * 0.26, cy - r * 0.06);
+      ctx.lineTo(cx + r * 0.42, cy + r * 0.46);
+      ctx.lineTo(cx - r * 0.42, cy + r * 0.46);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillRect(cx - r * 0.5, cy + r * 0.46, r, r * 0.17);
+      ctx.strokeRect(cx - r * 0.5, cy + r * 0.46, r, r * 0.17);
+
+      if (armed) {
+        ctx.fillStyle = "#ff2a4b";
+        ctx.beginPath();
+        ctx.arc(cx + r * 0.68, cy - r * 0.68, r * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = isWhite ? "#ffffff" : "#0f172a";
+        ctx.lineWidth = Math.max(1, tile * 0.018);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawPiece(p, px, py, tile) {
+      if (p.nuke) {
+        drawGoldenPawn(px, py - tile * 0.03, tile, p.color, p.moved);
+        return;
+      }
+
+      const glyph = GLYPHS[p.color + p.type];
+      ctx.font = `${tile * 0.68}px serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      if (p.color === "w") {
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = Math.max(1.2, tile * 0.02);
+        ctx.fillText(glyph, px, py);
+        ctx.strokeText(glyph, px, py);
+      } else {
+        ctx.fillStyle = "#111827";
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = Math.max(1, tile * 0.015);
+        ctx.fillText(glyph, px, py);
+        ctx.strokeText(glyph, px, py);
+      }
+    }
+
+    function draw() {
+      ctx.save();
+      if (shake > 0) {
+        const dx = (Math.random() - 0.5) * shake;
+        const dy = (Math.random() - 0.5) * shake;
+        ctx.translate(dx, dy);
+        shake *= 0.86;
+        if (shake < 0.35) shake = 0;
+      }
+
+      const tile = size / 8;
+
+      for (let r = 0; r < 8; r++) {
+        const rowY = r * tile;
+        for (let c = 0; c < 8; c++) {
+          const colX = c * tile;
+          const idx = r * 8 + c;
+          const stain = stainGrid[r][c];
+
+          if (stain && stain.turns > 0) {
+            ctx.fillStyle = "#dc2626";
+            ctx.fillRect(colX, rowY, tile, tile);
+
+            ctx.strokeStyle = "#fca5a5";
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(colX + 0.75, rowY + 0.75, tile - 1.5, tile - 1.5);
+
+            ctx.fillStyle = "rgba(255,255,255,0.82)";
+            ctx.font = `700 ${Math.max(9, tile * 0.19)}px sans-serif`;
+            ctx.textAlign = "right";
+            ctx.textBaseline = "top";
+            ctx.fillText(`${stain.turns}`, colX + tile - 4, rowY + 3);
+          } else {
+            ctx.fillStyle = (r + c) % 2 === 0 ? "#ffffff" : "#769656";
+            ctx.fillRect(colX, rowY, tile, tile);
+          }
+
+          if (selectedTargets.has(idx)) {
+            ctx.fillStyle = "rgba(37, 99, 235, 0.38)";
+            ctx.fillRect(colX, rowY, tile, tile);
+          }
+          if (selected && selected.r === r && selected.c === c) {
+            ctx.strokeStyle = "#eab308";
+            ctx.lineWidth = 3;
+            ctx.strokeRect(colX + 1.5, rowY + 1.5, tile - 3, tile - 3);
+          }
+          if (checkedKingKeys.has(idx)) {
+            ctx.fillStyle = "rgba(239, 68, 68, 0.3)";
+            ctx.fillRect(colX, rowY, tile, tile);
+            ctx.strokeStyle = "#ef4444";
+            ctx.lineWidth = Math.max(3, tile * 0.055);
+            ctx.strokeRect(colX + 2, rowY + 2, tile - 4, tile - 4);
+          }
+        }
+      }
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = grid[r][c];
+          if (!p) continue;
+          const px = (p.visC + 0.5) * tile;
+          const py = (p.visR + 0.55) * tile;
+          drawPiece(p, px, py, tile);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life -= 0.025;
+        if (pt.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = pt.life;
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - tile * 0.05, pt.y - tile * 0.05, tile * 0.1, tile * 0.1);
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+      requestAnimationFrame(draw);
+    }
+
+    window.addEventListener("resize", resize);
+    resize();
+    initBoard();
+    draw();
+  </script>
+</body>
+</html>
