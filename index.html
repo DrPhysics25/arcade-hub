@@ -17,6 +17,7 @@
       --accent-c: #f43f5e;
       --accent-d: #00f5d4;
       --accent-e: #00f0ff;
+      --accent-f: #ff5252;
     }
 
     * {
@@ -29,11 +30,11 @@
       min-height: 100vh;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background:
-        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.12), transparent 45%),
-        radial-gradient(circle at 85% 20%, rgba(244, 63, 94, 0.11), transparent 45%),
-        radial-gradient(circle at 20% 85%, rgba(250, 204, 21, 0.10), transparent 50%),
-        radial-gradient(circle at 82% 85%, rgba(0, 245, 212, 0.10), transparent 50%),
-        radial-gradient(circle at 50% 50%, rgba(0, 240, 255, 0.06), transparent 55%),
+        radial-gradient(circle at 12% 15%, rgba(56, 189, 248, 0.12), transparent 45%),
+        radial-gradient(circle at 88% 18%, rgba(244, 63, 94, 0.11), transparent 45%),
+        radial-gradient(circle at 18% 85%, rgba(250, 204, 21, 0.10), transparent 50%),
+        radial-gradient(circle at 50% 88%, rgba(255, 82, 82, 0.10), transparent 50%),
+        radial-gradient(circle at 85% 85%, rgba(0, 245, 212, 0.10), transparent 50%),
         var(--bg);
       color: var(--text);
       display: flex;
@@ -45,7 +46,7 @@
 
     .container {
       width: 100%;
-      max-width: 1120px;
+      max-width: 1160px;
     }
 
     header {
@@ -135,6 +136,12 @@
       box-shadow: 0 14px 32px rgba(0, 240, 255, 0.16);
     }
 
+    .card.pixelbros:hover,
+    .card.pixelbros:focus-visible {
+      border-color: var(--accent-f);
+      box-shadow: 0 14px 32px rgba(255, 82, 82, 0.16);
+    }
+
     .top-row {
       display: flex;
       align-items: center;
@@ -175,6 +182,11 @@
     .ghost .icon-box {
       background: rgba(0, 240, 255, 0.14);
       color: var(--accent-e);
+    }
+
+    .pixelbros .icon-box {
+      background: rgba(255, 82, 82, 0.14);
+      color: var(--accent-f);
     }
 
     .key-hint {
@@ -234,6 +246,11 @@
     .ghost .play-btn {
       background: var(--accent-e);
       color: #04161a;
+    }
+
+    .pixelbros .play-btn {
+      background: var(--accent-f);
+      color: #fff5f5;
     }
 
     .card:hover .play-btn {
@@ -325,10 +342,22 @@
         </div>
         <span class="play-btn">Launch GHOST LOOP →</span>
       </a>
+
+      <a class="card pixelbros" href="./SuperPixelBros.html" id="game-pixelbros">
+        <div>
+          <div class="top-row">
+            <div class="icon-box" aria-hidden="true">★</div>
+            <span class="key-hint">Key: 6</span>
+          </div>
+          <h2>Super Pixel Bros</h2>
+          <p>Platform across 20 stages in 5 worlds, grab Mushrooms &amp; Fire Flowers, and reach the flag.</p>
+        </div>
+        <span class="play-btn">Launch Super Pixel Bros →</span>
+      </a>
     </section>
 
     <footer>
-      Tip: Press <kbd>1</kbd>–<kbd>5</kbd> on your keyboard for a quick start.
+      Tip: Press <kbd>1</kbd>–<kbd>6</kbd> on your keyboard for a quick start.
     </footer>
   </main>
 
@@ -348,6 +377,8 @@
         window.location.href = document.getElementById("game-walldodge").href;
       } else if (event.key === "5") {
         window.location.href = document.getElementById("game-ghost").href;
+      } else if (event.key === "6") {
+        window.location.href = document.getElementById("game-pixelbros").href;
       }
     });
   </script>
