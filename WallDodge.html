@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Wall Dodge</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    background-color: #121212;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  canvas {
+    background-color: #1e1e24;
+    display: block;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d', { alpha: false });
+
+// Responsive setup capped for portrait mobile screens
+let W, H;
+function resize() {
+  W = Math.min(window.innerWidth, 480);
+  H = window.innerHeight;
+  canvas.width = W;
+  canvas.height = H;
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Game constants
+const GRAVITY = 0.45;
+const JUMP_FORCE = -8.5;
+const BALL_SPEED_X = 4.8;
+const BALL_RADIUS = 13;
+const SPIKE_SIZE = 22;
+const TOP_BOTTOM_MARGIN = 24;
+
+// Game state
+let state = 'START';
+let score = 0;
+let bestScore = localStorage.getItem('wallDodgeBest') || 0;
+
+let ball = {
+  x: 0,
+  y: 0,
+  vx: BALL_SPEED_X,
+  vy: 0,
+  radius: BALL_RADIUS,
+  color: '#00f5d4'
+};
+
+let leftSpikes = [];
+let rightSpikes = [];
+
+function resetGame() {
+  score = 0;
+  ball.x = W / 2;
+  ball.y = H / 2;
+  ball.vx = BALL_SPEED_X;
+  ball.vy = JUMP_FORCE;
+  leftSpikes = [];
+  rightSpikes = [];
+  spawnSpikes('right');
+}
+
+function spawnSpikes(wall) {
+  const targetList = wall === 'left' ? leftSpikes : rightSpikes;
+  targetList.length = 0;
+
+  const playableHeight = H - (TOP_BOTTOM_MARGIN * 2) - (SPIKE_SIZE * 2);
+  const slotHeight = SPIKE_SIZE * 1.4;
+  const totalSlots = Math.floor(playableHeight / slotHeight);
+  
+  const maxSpikes = Math.min(Math.floor(totalSlots * 0.65), 2 + Math.floor(score / 4));
+  
+  let slots = [];
+  for (let i = 0; i < totalSlots; i++) {
+    slots.push(i);
+  }
+
+  for (let i = slots.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [slots[i], slots[j]] = [slots[j], slots[i]];
+  }
+
+  const chosen = slots.slice(0, maxSpikes);
+  for (let i = 0; i < chosen.length; i++) {
+    const yPos = TOP_BOTTOM_MARGIN + SPIKE_SIZE + (chosen[i] * slotHeight) + (slotHeight / 2);
+    targetList.push(yPos);
+  }
+}
+
+function handleTap(e) {
+  if (e.type === 'touchstart') e.preventDefault();
+  
+  if (state === 'START') {
+    state = 'PLAYING';
+    resetGame();
+  } else if (state === 'PLAYING') {
+    ball.vy = JUMP_FORCE;
+  } else if (state === 'GAMEOVER') {
+    state = 'PLAYING';
+    resetGame();
+  }
+}
+
+window.addEventListener('touchstart', handleTap, { passive: false });
+window.addEventListener('mousedown', handleTap);
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'ArrowUp') handleTap(e);
+});
+
+function triggerGameOver() {
+  state = 'GAMEOVER';
+  if (score > bestScore) {
+    bestScore = score;
+    localStorage.setItem('wallDodgeBest', bestScore);
+  }
+}
+
+function update() {
+  if (state !== 'PLAYING') return;
+
+  ball.vy += GRAVITY;
+  ball.x += ball.vx;
+  ball.y += ball.vy;
+
+  if (ball.y - ball.radius <= TOP_BOTTOM_MARGIN || ball.y + ball.radius >= H - TOP_BOTTOM_MARGIN) {
+    triggerGameOver();
+    return;
+  }
+
+  if (ball.x + ball.radius >= W) {
+    ball.x = W - ball.radius;
+    ball.vx = -BALL_SPEED_X;
+    
+    for (let i = 0; i < rightSpikes.length; i++) {
+      if (Math.abs(ball.y - rightSpikes[i]) < ball.radius + (SPIKE_SIZE * 0.45)) {
+        triggerGameOver();
+        return;
+      }
+    }
+    
+    score++;
+    rightSpikes.length = 0;
+    spawnSpikes('left');
+  }
+
+  if (ball.x - ball.radius <= 0) {
+    ball.x = ball.radius;
+    ball.vx = BALL_SPEED_X;
+
+    for (let i = 0; i < leftSpikes.length; i++) {
+      if (Math.abs(ball.y - leftSpikes[i]) < ball.radius + (SPIKE_SIZE * 0.45)) {
+        triggerGameOver();
+        return;
+      }
+    }
+
+    score++;
+    leftSpikes.length = 0;
+    spawnSpikes('right');
+  }
+}
+
+function drawSpikes() {
+  ctx.fillStyle = '#ff2a5f';
+
+  const countX = Math.ceil(W / SPIKE_SIZE);
+  ctx.beginPath();
+  for (let i = 0; i < countX; i++) {
+    let x = i * SPIKE_SIZE;
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + SPIKE_SIZE / 2, TOP_BOTTOM_MARGIN);
+    ctx.lineTo(x + SPIKE_SIZE, 0);
+    
+    ctx.moveTo(x, H);
+    ctx.lineTo(x + SPIKE_SIZE / 2, H - TOP_BOTTOM_MARGIN);
+    ctx.lineTo(x + SPIKE_SIZE, H);
+  }
+  ctx.fill();
+
+  if (leftSpikes.length > 0) {
+    ctx.beginPath();
+    for (let i = 0; i < leftSpikes.length; i++) {
+      let y = leftSpikes[i];
+      ctx.moveTo(0, y - SPIKE_SIZE / 2);
+      ctx.lineTo(SPIKE_SIZE, y);
+      ctx.lineTo(0, y + SPIKE_SIZE / 2);
+    }
+    ctx.fill();
+  }
+
+  if (rightSpikes.length > 0) {
+    ctx.beginPath();
+    for (let i = 0; i < rightSpikes.length; i++) {
+      let y = rightSpikes[i];
+      ctx.moveTo(W, y - SPIKE_SIZE / 2);
+      ctx.lineTo(W - SPIKE_SIZE, y);
+      ctx.lineTo(W, y + SPIKE_SIZE / 2);
+    }
+    ctx.fill();
+  }
+}
+
+function draw() {
+  ctx.fillStyle = '#1e1e24';
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle center score watermark
+  ctx.fillStyle = '#2b2b36';
+  ctx.font = 'bold 120px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(score, W / 2, H / 2);
+
+  drawSpikes();
+
+  // Draw Ball
+  if (state === 'PLAYING' || state === 'GAMEOVER') {
+    ctx.fillStyle = state === 'GAMEOVER' ? '#ff2a5f' : ball.color;
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // UI Overlays
+  ctx.fillStyle = '#ffffff';
+  if (state === 'START') {
+    ctx.font = 'bold 36px sans-serif';
+    ctx.fillText('WALL DODGE', W / 2, H * 0.35);
+    
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillStyle = '#00f5d4';
+    ctx.fillText('TOUCH TO START', W / 2, H * 0.62);
+
+    ctx.font = '13px sans-serif';
+    ctx.fillStyle = '#a0a0b0';
+    ctx.fillText('Tap to keep moving, Just like Flappy Bird but BETTER!', W / 2, H * 0.66, W - 24);
+  } else if (state === 'GAMEOVER') {
+    ctx.fillStyle = 'rgba(18, 18, 24, 0.75)';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = '#ff2a5f';
+    ctx.font = 'bold 40px sans-serif';
+    ctx.fillText('GAME OVER', W / 2, H * 0.35);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('SCORE: ' + score, W / 2, H * 0.48);
+    
+    ctx.fillStyle = '#00f5d4';
+    ctx.font = '18px sans-serif';
+    ctx.fillText('BEST: ' + bestScore, W / 2, H * 0.55);
+
+    ctx.fillStyle = '#a0a0b0';
+    ctx.font = '16px sans-serif';
+    ctx.fillText('TAP TO RETRY', W / 2, H * 0.70);
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+ball.x = W / 2;
+ball.y = H / 2;
+loop();
+</script>
+</body>
+</html>
