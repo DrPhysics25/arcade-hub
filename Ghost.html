@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GHOST LOOP // OVERDRIVE</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #07080d; color: #e0f7fa;
+    font-family: 'Courier New', Courier, monospace;
+    touch-action: none;
+  }
+  canvas { display: block; width: 100%; height: 100%; }
+  #ui {
+    position: absolute; top: 10px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    pointer-events: none; font-size: 13px; font-weight: bold;
+    letter-spacing: 1px; text-shadow: 0 0 6px #00f0ff;
+  }
+  #bar-wrap {
+    width: 100px; height: 8px; border: 1px solid #00f0ff;
+    background: rgba(0, 240, 255, 0.1); padding: 1px;
+  }
+  #bar-fill { width: 0%; height: 100%; background: #00f0ff; }
+  #overlay {
+    position: absolute; inset: 0; background: rgba(7, 8, 13, 0.9);
+    display: flex; flex-direction: column; justify-content: center;
+    align-items: center; text-align: center; padding: 24px; z-index: 10;
+  }
+  h1 { font-size: 28px; color: #00f0ff; letter-spacing: 3px; margin-bottom: 10px; }
+  p { font-size: 12px; color: #90a4ae; max-width: 300px; line-height: 1.5; margin-bottom: 22px; }
+  button {
+    background: transparent; color: #00f0ff; border: 2px solid #00f0ff;
+    padding: 12px 28px; font-size: 16px; font-family: inherit;
+    font-weight: bold; letter-spacing: 2px; cursor: pointer;
+  }
+  button:active { background: #00f0ff; color: #07080d; }
+</style>
+</head>
+<body>
+
+<div id="ui">
+  <div>WAVE <span id="wave-txt">1</span> | KILLS <span id="score-txt">0</span></div>
+  <div id="bar-wrap"><div id="bar-fill"></div></div>
+</div>
+
+<canvas id="c"></canvas>
+
+<div id="overlay">
+  <h1>GHOST LOOP</h1>
+  <p>Avoid sniper locks, purple Void Juggernauts (indestructible), and escalating Pulse Spikes.<br>Choreograph your 3.0s Ghost Clones to slice everything else.</p>
+  <button id="start-btn">INITIALIZE</button>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const barFill = document.getElementById('bar-fill');
+  const scoreTxt = document.getElementById('score-txt');
+  const waveTxt = document.getElementById('wave-txt');
+  const overlay = document.getElementById('overlay');
+  const startBtn = document.getElementById('start-btn');
+
+  const STEP = 1 / 60;
+  const LOOP_FRAMES = 180;
+  let W = 0, H = 0, dpr = 1;
+
+  let arena = { x: 0, y: 0, w: 0, h: 0 };
+  let deck = { x: 0, y: 0, w: 0, h: 0, cx: 0, cy: 0, r: 52 };
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = (W * dpr) | 0;
+    canvas.height = (H * dpr) | 0;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const padX = Math.max(14, W * 0.04);
+    const topHud = 38;
+    const deckHeight = Math.max(165, Math.min(220, H * 0.28));
+
+    arena.x = padX;
+    arena.y = topHud;
+    arena.w = W - padX * 2;
+    arena.h = H - topHud - deckHeight - 14;
+
+    deck.x = padX;
+    deck.y = arena.y + arena.h + 8;
+    deck.w = W - padX * 2;
+    deck.h = deckHeight - 8;
+    deck.cx = deck.x + deck.w / 2;
+    deck.cy = deck.y + deck.h / 2;
+    deck.r = Math.min(54, deck.h * 0.36);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let running = false;
+  let score = 0, wave = 1, shake = 0;
+  let player = { x: 0, y: 0, vx: 0, vy: 0, angle: 0, r: 8.5, dashTimer: 0 };
+  let history = [];
+  let clones = [];
+  let enemies = [];
+  let juggernauts = [];
+  let spikes = [];
+  let bullets = [];
+  let particles = [];
+  let spawnTimer = 0;
+
+  // Wave Clear Popup Banner State
+  let waveBanner = { timer: 0, maxTimer: 2.1, title: '', sub: '', accent: '#00f0ff' };
+
+  let joy = { active: false, pointerId: null, bx: 0, by: 0, dx: 0, dy: 0 };
+
+  function updateJoyFromPointer(x, y) {
+    const vx = x - joy.bx;
+    const vy = y - joy.by;
+    const dist = Math.hypot(vx, vy);
+    const maxR = deck.r;
+    if (dist > 4) {
+      const clamped = Math.min(dist, maxR) / maxR;
+      joy.dx = (vx / dist) * clamped;
+      joy.dy = (vy / dist) * clamped;
+    } else {
+      joy.dx = joy.dy = 0;
+    }
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    if (!running || joy.active) return;
+    if (e.clientY >= deck.y - 10) {
+      joy.active = true;
+      joy.pointerId = e.pointerId;
+      const pad = deck.r + 12;
+      joy.bx = Math.max(deck.x + pad, Math.min(deck.x + deck.w - pad, e.clientX));
+      joy.by = Math.max(deck.y + pad, Math.min(deck.y + deck.h - pad, e.clientY));
+      joy.dx = joy.dy = 0;
+    }
+  });
+
+  window.addEventListener('pointermove', e => {
+    if (!joy.active || e.pointerId !== joy.pointerId) return;
+    updateJoyFromPointer(e.clientX, e.clientY);
+  });
+
+  const endTouch = e => {
+    if (e.pointerId !== joy.pointerId) return;
+    joy.active = false;
+    joy.pointerId = null;
+    joy.dx = joy.dy = 0;
+  };
+  window.addEventListener('pointerup', endTouch);
+  window.addEventListener('pointercancel', endTouch);
+
+  function triggerWavePopup(newWave, spawnedSpike, spawnedJug) {
+    waveBanner.timer = waveBanner.maxTimer;
+    waveBanner.title = `WAVE ${newWave - 1} CLEARED`;
+    if (spawnedSpike && newWave === 2) {
+      waveBanner.sub = `WAVE ${newWave} // +1 SPIKE & SNIPERS ONLINE`;
+      waveBanner.accent = '#ff1744';
+    } else if (spawnedSpike) {
+      waveBanner.sub = `WAVE ${newWave} // +1 PULSE SPIKE DEPLOYED`;
+      waveBanner.accent = '#ff1744';
+    } else if (spawnedJug) {
+      waveBanner.sub = `WAVE ${newWave} // NEW VOID JUGGERNAUT`;
+      waveBanner.accent = '#d500f9';
+    } else {
+      waveBanner.sub = `WAVE ${newWave} // THREAT LEVEL ESCALATING`;
+      waveBanner.accent = '#00f0ff';
+    }
+  }
+
+  function addSingleSpike() {
+    let sx, sy, tries = 0;
+    do {
+      sx = arena.x + 32 + Math.random() * (arena.w - 64);
+      sy = arena.y + 32 + Math.random() * (arena.h - 64);
+      tries++;
+    } while (
+      tries < 40 &&
+      (Math.hypot(sx - player.x, sy - player.y) < 85 ||
+       spikes.some(s => Math.hypot(s.x - sx, s.y - sy) < 60))
+    );
+    spikes.push({ x: sx, y: sy, r: 11, rot: Math.random() * Math.PI });
+    addParticles(sx, sy, '#ff1744', 10);
+  }
+
+  function spawnJuggernaut() {
+    if (juggernauts.length >= 3) return false;
+    const corners = [
+      { x: arena.x + 22, y: arena.y + 22 },
+      { x: arena.x + arena.w - 22, y: arena.y + 22 },
+      { x: arena.x + 22, y: arena.y + arena.h - 22 },
+      { x: arena.x + arena.w - 22, y: arena.y + arena.h - 22 }
+    ];
+    corners.sort((a, b) => Math.hypot(b.x - player.x, b.y - player.y) - Math.hypot(a.x - player.x, a.y - player.y));
+    const c = corners[0];
+    juggernauts.push({
+      x: c.x, y: c.y,
+      r: 16,
+      spd: 26 + Math.min(14, wave * 1.5),
+      rot: 0,
+      sparkCd: 0
+    });
+    return true;
+  }
+
+  function resetGame() {
+    score = 0; wave = 1; shake = 0;
+    scoreTxt.textContent = '0';
+    waveTxt.textContent = '1';
+    player.x = arena.x + arena.w / 2;
+    player.y = arena.y + arena.h / 2;
+    player.vx = 0; player.vy = 0; player.angle = -Math.PI / 2;
+    player.dashTimer = 0;
+    history = [];
+    clones = [];
+    enemies = [];
+    juggernauts = [];
+    spikes = [];
+    bullets = [];
+    particles = [];
+    waveBanner.timer = 0;
+    spawnTimer = 0.35;
+    joy.active = false;
+    joy.dx = joy.dy = 0;
+
+    spawnJuggernaut();
+
+    running = true;
+    overlay.style.display = 'none';
+  }
+
+  startBtn.addEventListener('click', resetGame);
+
+  function triggerDeath(reason) {
+    if (!running) return;
+    running = false;
+    shake = 12;
+    addParticles(player.x, player.y, '#ffffff', 22);
+    overlay.querySelector('h1').textContent = 'LOOP BROKEN';
+    overlay.querySelector('p').textContent = `${reason} // Wave ${wave} | ${score} Kills`;
+    startBtn.textContent = 'REBOOT';
+    overlay.style.display = 'flex';
+  }
+
+  function addParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      if (particles.length > 75) particles.shift();
+      const a = Math.random() * Math.PI * 2;
+      const spd = 40 + Math.random() * 145;
+      particles.push({
+        x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+        life: 0.3 + Math.random() * 0.25, maxLife: 0.55, color
+      });
+    }
+  }
+
+  function spawnEnemy() {
+    const side = (Math.random() * 4) | 0;
+    let x, y;
+    if (side === 0) { x = arena.x + Math.random() * arena.w; y = arena.y + 8; }
+    else if (side === 1) { x = arena.x + arena.w - 8; y = arena.y + Math.random() * arena.h; }
+    else if (side === 2) { x = arena.x + Math.random() * arena.w; y = arena.y + arena.h - 8; }
+    else { x = arena.x + 8; y = arena.y + Math.random() * arena.h; }
+
+    if (Math.hypot(x - player.x, y - player.y) < 80) return;
+
+    const roll = Math.random();
+    if (wave >= 2 && roll < 0.25) {
+      enemies.push({
+        type: 'sniper', x, y, r: 9.5,
+        spd: 58 + wave * 2,
+        color: '#ff007f',
+        aimTimer: 0,
+        aimAngle: 0
+      });
+    } else if (roll < 0.55) {
+      enemies.push({
+        type: 'fast', x, y, r: 7.5,
+        spd: 118 + wave * 4.5,
+        color: '#ff9100'
+      });
+    } else {
+      enemies.push({
+        type: 'grunt', x, y, r: 10,
+        spd: 74 + wave * 3.5,
+        color: '#ff1744'
+      });
+    }
+  }
+
+  function rayCircleDist(rx, ry, dx, dy, cx, cy, cr) {
+    const fx = cx - rx;
+    const fy = cy - ry;
+    const proj = fx * dx + fy * dy;
+    if (proj < 0) return -1;
+    const perpSq = (fx * fx + fy * fy) - proj * proj;
+    if (perpSq > cr * cr) return -1;
+    return proj - Math.sqrt(cr * cr - perpSq);
+  }
+
+  function update() {
+    if (!running) return;
+    if (shake > 0) shake = Math.max(0, shake - STEP * 25);
+    if (waveBanner.timer > 0) waveBanner.timer = Math.max(0, waveBanner.timer - STEP);
+
+    // 1. Move Player
+    const speed = player.dashTimer > 0 ? 500 : 210;
+    if (player.dashTimer > 0) player.dashTimer -= STEP;
+
+    if (joy.active && (joy.dx !== 0 || joy.dy !== 0)) {
+      player.vx = joy.dx * speed;
+      player.vy = joy.dy * speed;
+      player.angle = Math.atan2(joy.dy, joy.dx);
+    } else if (player.dashTimer > 0) {
+      player.vx = Math.cos(player.angle) * speed;
+      player.vy = Math.sin(player.angle) * speed;
+    } else {
+      player.vx *= 0.8;
+      player.vy *= 0.8;
+    }
+
+    player.x += player.vx * STEP;
+    player.y += player.vy * STEP;
+
+    const r = player.r;
+    if (player.x < arena.x + r) player.x = arena.x + r;
+    if (player.x > arena.x + arena.w - r) player.x = arena.x + arena.w - r;
+    if (player.y < arena.y + r) player.y = arena.y + r;
+    if (player.y > arena.y + arena.h - r) player.y = arena.y + arena.h - r;
+
+    // Spike Collision Check
+    for (let i = 0; i < spikes.length; i++) {
+      const s = spikes[i];
+      s.rot += STEP * 1.4;
+      if (Math.hypot(player.x - s.x, player.y - s.y) < player.r + s.r - 3) {
+        triggerDeath('IMPALED ON PULSE SPIKE');
+        return;
+      }
+    }
+
+    // 2. Record Frame
+    history.push({ x: player.x, y: player.y, angle: player.angle });
+    barFill.style.width = ((history.length / LOOP_FRAMES) * 100) + '%';
+
+    // 3. Spawn Ghost Clone every 3.0s
+    if (history.length >= LOOP_FRAMES) {
+      clones.push({ frames: history, idx: 0 });
+      if (clones.length > 3) clones.shift();
+      history = [];
+      player.dashTimer = 0.14;
+      shake = 5;
+      addParticles(player.x, player.y, '#00f0ff', 12);
+    }
+
+    // 4. Update Juggernauts
+    for (let i = 0; i < juggernauts.length; i++) {
+      const j = juggernauts[i];
+      j.rot -= STEP * 0.8;
+      if (j.sparkCd > 0) j.sparkCd -= STEP;
+      const dx = player.x - j.x;
+      const dy = player.y - j.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      j.x += (dx / dist) * j.spd * STEP;
+      j.y += (dy / dist) * j.spd * STEP;
+
+      if (dist < player.r + j.r - 2) {
+        triggerDeath('CRUSHED BY VOID JUGGERNAUT');
+        return;
+      }
+    }
+
+    // 5. Update Ghost Clones + Lasers
+    for (let i = clones.length - 1; i >= 0; i--) {
+      const c = clones[i];
+      const f = c.frames[c.idx];
+      const ldx = Math.cos(f.angle);
+      const ldy = Math.sin(f.angle);
+
+      let maxBeamDist = 900;
+      let hitJug = null;
+      for (let k = 0; k < juggernauts.length; k++) {
+        const j = juggernauts[k];
+        const d = rayCircleDist(f.x, f.y, ldx, ldy, j.x, j.y, j.r);
+        if (d >= 0 && d < maxBeamDist) {
+          maxBeamDist = d;
+          hitJug = j;
+        }
+      }
+      c.beamLen = maxBeamDist;
+
+      if (hitJug && hitJug.sparkCd <= 0) {
+        hitJug.sparkCd = 0.08;
+        addParticles(f.x + ldx * maxBeamDist, f.y + ldy * maxBeamDist, '#d500f9', 3);
+      }
+
+      for (let j = enemies.length - 1; j >= 0; j--) {
+        const e = enemies[j];
+        const d = rayCircleDist(f.x, f.y, ldx, ldy, e.x, e.y, e.r + 4);
+        if (d >= 0 && d <= maxBeamDist) {
+          addParticles(e.x, e.y, e.color, 10);
+          enemies.splice(j, 1);
+          score++;
+          scoreTxt.textContent = score;
+          shake = 4;
+          if (score % 10 === 0) {
+            wave++;
+            waveTxt.textContent = wave;
+            let spawnedJug = false;
+            let spawnedSpike = false;
+            if (wave % 2 === 1) spawnedJug = spawnJuggernaut();
+            if (wave % 2 === 0 && spikes.length < 10) {
+              addSingleSpike();
+              spawnedSpike = true;
+            }
+            triggerWavePopup(wave, spawnedSpike, spawnedJug);
+          }
+        }
+      }
+
+      c.idx++;
+      if (c.idx >= c.frames.length) {
+        addParticles(f.x, f.y, '#00e5ff', 6);
+        clones.splice(i, 1);
+      }
+    }
+
+    // 6. Spawn & Update Enemies
+    spawnTimer -= STEP;
+    if (spawnTimer <= 0) {
+      if (enemies.length < 22) spawnEnemy();
+      spawnTimer = Math.max(0.45, 1.45 - wave * 0.11);
+    }
+
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      const dx = player.x - e.x;
+      const dy = player.y - e.y;
+      const dist = Math.hypot(dx, dy) || 1;
+
+      if (e.type === 'sniper') {
+        if (dist > 145) {
+          e.x += (dx / dist) * e.spd * STEP;
+          e.y += (dy / dist) * e.spd * STEP;
+          e.aimTimer = 0;
+        } else {
+          e.aimAngle = Math.atan2(dy, dx);
+          e.aimTimer += STEP;
+          if (e.aimTimer >= 1.15) {
+            e.aimTimer = 0;
+            bullets.push({
+              x: e.x + Math.cos(e.aimAngle) * 10,
+              y: e.y + Math.sin(e.aimAngle) * 10,
+              vx: Math.cos(e.aimAngle) * 240,
+              vy: Math.sin(e.aimAngle) * 240,
+              r: 3.5
+            });
+          }
+        }
+      } else {
+        e.x += (dx / dist) * e.spd * STEP;
+        e.y += (dy / dist) * e.spd * STEP;
+      }
+
+      if (dist < player.r + e.r - 2) {
+        triggerDeath('OVERRUN BY SWARM');
+        return;
+      }
+    }
+
+    // 7. Update Enemy Bullets
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      const b = bullets[i];
+      b.x += b.vx * STEP;
+      b.y += b.vy * STEP;
+
+      if (
+        b.x < arena.x || b.x > arena.x + arena.w ||
+        b.y < arena.y || b.y > arena.y + arena.h
+      ) {
+        bullets.splice(i, 1);
+        continue;
+      }
+
+      if (Math.hypot(player.x - b.x, player.y - b.y) < player.r + b.r - 1) {
+        triggerDeath('SNIPED BY PLASMA BOLT');
+        return;
+      }
+    }
+
+    // 8. Update Particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * STEP;
+      p.y += p.vy * STEP;
+      p.life -= STEP;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+  }
+
+  function drawSpike(s) {
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(s.rot);
+
+    ctx.strokeStyle = 'rgba(255, 23, 68, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, s.r + 3, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ff1744';
+    ctx.beginPath();
+    for (let i = 0; i < 12; i++) {
+      const rad = i % 2 === 0 ? s.r + 2 : s.r * 0.45;
+      const a = (i * Math.PI) / 6;
+      if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#07080d';
+    ctx.beginPath();
+    ctx.arc(0, 0, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawJuggernaut(j) {
+    ctx.save();
+    ctx.translate(j.x, j.y);
+    ctx.rotate(j.rot);
+
+    ctx.fillStyle = '#2a0845';
+    ctx.strokeStyle = '#d500f9';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      const px = Math.cos(a) * j.r;
+      const py = Math.sin(a) * j.r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(213, 0, 249, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, j.r * 0.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawWavePopup() {
+    if (waveBanner.timer <= 0) return;
+
+    const elapsed = waveBanner.maxTimer - waveBanner.timer;
+    let alpha = 1;
+    let slideY = 0;
+
+    // Quick slide-in (0.2s) and fade-out (0.4s)
+    if (elapsed < 0.2) {
+      const t = elapsed / 0.2;
+      alpha = t;
+      slideY = (1 - t) * -14;
+    } else if (waveBanner.timer < 0.4) {
+      alpha = waveBanner.timer / 0.4;
+    }
+
+    const boxW = Math.min(arena.w - 28, 270);
+    const boxH = 48;
+    const bx = arena.x + (arena.w - boxW) / 2;
+    const by = arena.y + 18 + slideY;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Translucent HUD Backdrop
+    ctx.fillStyle = 'rgba(7, 10, 18, 0.86)';
+    ctx.fillRect(bx, by, boxW, boxH);
+
+    // Neon Border + Left Accent Bar
+    ctx.strokeStyle = waveBanner.accent;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(bx, by, boxW, boxH);
+    ctx.fillStyle = waveBanner.accent;
+    ctx.fillRect(bx, by, 4, boxH);
+
+    // Main Wave Cleared Text
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 15px Courier New';
+    ctx.fillText(waveBanner.title, bx + boxW / 2 + 2, by + 20);
+
+    // Sub-alert Text (Spike / Juggernaut / Escalation)
+    ctx.fillStyle = waveBanner.accent;
+    ctx.font = 'bold 10px Courier New';
+    ctx.fillText(waveBanner.sub, bx + boxW / 2 + 2, by + 36);
+
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.fillStyle = '#07080d';
+    ctx.fillRect(0, 0, W, H);
+
+    // --- TOP ARENA ---
+    ctx.save();
+    if (shake > 0) {
+      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    }
+
+    ctx.beginPath();
+    ctx.rect(arena.x, arena.y, arena.w, arena.h);
+    ctx.clip();
+
+    // Arena Grid
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.045)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let gx = arena.x + 36; gx < arena.x + arena.w; gx += 36) {
+      ctx.moveTo(gx, arena.y); ctx.lineTo(gx, arena.y + arena.h);
+    }
+    for (let gy = arena.y + 36; gy < arena.y + arena.h; gy += 36) {
+      ctx.moveTo(arena.x, gy); ctx.lineTo(arena.x + arena.w, gy);
+    }
+    ctx.stroke();
+
+    // Spikes
+    for (let i = 0; i < spikes.length; i++) drawSpike(spikes[i]);
+
+    // Ghost Path Breadcrumb
+    if (history.length > 1) {
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.2)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < history.length; i += 3) {
+        const pt = history[i];
+        if (i === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.stroke();
+    }
+
+    // Ghost Clones + Lasers
+    for (let i = 0; i < clones.length; i++) {
+      const c = clones[i];
+      const f = c.frames[Math.min(c.idx, c.frames.length - 1)];
+      const len = c.beamLen || 900;
+      const endX = f.x + Math.cos(f.angle) * len;
+      const endY = f.y + Math.sin(f.angle) * len;
+
+      ctx.strokeStyle = 'rgba(0, 240, 255, 0.25)';
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(f.x, f.y);
+      ctx.lineTo(endX, endY);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#e0ffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(f.x, f.y);
+      ctx.lineTo(endX, endY);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.45)';
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Normal & Sniper Enemies
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      if (e.type === 'sniper' && e.aimTimer > 0) {
+        ctx.strokeStyle = `rgba(255, 0, 127, ${0.2 + (e.aimTimer / 1.15) * 0.6})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(e.x, e.y);
+        ctx.lineTo(e.x + Math.cos(e.aimAngle) * 320, e.y + Math.sin(e.aimAngle) * 320);
+        ctx.stroke();
+      }
+      ctx.fillStyle = e.color;
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Indestructible Void Juggernauts
+    for (let i = 0; i < juggernauts.length; i++) drawJuggernaut(juggernauts[i]);
+
+    // Enemy Bullets
+    ctx.fillStyle = '#ff4081';
+    for (let i = 0; i < bullets.length; i++) {
+      const b = bullets[i];
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Player
+    if (running) {
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(player.angle);
+
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.22)';
+      ctx.beginPath();
+      ctx.arc(0, 0, player.r + 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(11, 0);
+      ctx.lineTo(-7, -7);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-7, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Particles
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+    }
+    ctx.globalAlpha = 1;
+
+    // Wave Clear Popup Banner
+    drawWavePopup();
+
+    ctx.restore();
+
+    // Arena Frame Border
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(arena.x, arena.y, arena.w, arena.h);
+
+    // --- BOTTOM JOYSTICK SECTOR ---
+    ctx.fillStyle = '#0b0e17';
+    ctx.fillRect(deck.x, deck.y, deck.w, deck.h);
+
+    ctx.strokeStyle = '#1b2b3a';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(deck.x, deck.y, deck.w, deck.h);
+
+    ctx.fillStyle = 'rgba(0, 240, 255, 0.25)';
+    ctx.font = 'bold 10px Courier New';
+    ctx.textAlign = 'left';
+    ctx.fillText('DRIVE SECTOR // THUMB PAD', deck.x + 10, deck.y + 15);
+
+    const baseX = joy.active ? joy.bx : deck.cx;
+    const baseY = joy.active ? joy.by : deck.cy;
+    const stickX = baseX + joy.dx * deck.r;
+    const stickY = baseY + joy.dy * deck.r;
+
+    ctx.strokeStyle = joy.active ? 'rgba(0, 240, 255, 0.55)' : 'rgba(0, 240, 255, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(baseX, baseY, deck.r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.15)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(baseX - deck.r + 8, baseY); ctx.lineTo(baseX + deck.r - 8, baseY);
+    ctx.moveTo(baseX, baseY - deck.r + 8); ctx.lineTo(baseX, baseY + deck.r - 8);
+    ctx.stroke();
+
+    ctx.fillStyle = joy.active ? 'rgba(0, 240, 255, 0.7)' : 'rgba(0, 240, 255, 0.3)';
+    ctx.beginPath();
+    ctx.arc(stickX, stickY, 18, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#e0ffff';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(stickX, stickY, 18, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  let lastTime = performance.now();
+  let acc = 0;
+  function loop(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.1);
+    lastTime = now;
+    acc += dt;
+    while (acc >= STEP) {
+      update();
+      acc -= STEP;
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
