@@ -36,6 +36,52 @@
   .hud-btn:active { transform: scale(0.94); }
   .hud-btn small { display: block; font-size: 8px; color: #00f3ff; margin-top: 1px; }
 
+  /* JERRY CAN / PETROL STAND / PIT-SHOP TOGGLE BUTTON AT TOP RIGHT */
+  #jerry-hud-btn {
+    pointer-events: auto;
+    display: none;
+    position: relative;
+    overflow: hidden;
+    background: rgba(34, 16, 12, 0.95);
+    border: 2px solid #ffaa00;
+    color: #ffdd66;
+    border-radius: 9px;
+    padding: 5px 8px;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    text-align: center;
+    min-width: 74px;
+    box-shadow: 0 0 12px rgba(255, 170, 0, 0.45);
+  }
+  #jerry-hud-btn.pump-ready {
+    border-color: #00ff88;
+    color: #00ff88;
+    background: rgba(10, 36, 24, 0.96);
+    box-shadow: 0 0 14px rgba(0, 255, 136, 0.65);
+  }
+  #jerry-hud-btn small {
+    display: block;
+    font-size: 8px;
+    color: #fff;
+    margin-top: 1px;
+    position: relative;
+    z-index: 2;
+  }
+  #jerry-hud-btn span {
+    position: relative;
+    z-index: 2;
+  }
+  #jerry-hold-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0%;
+    background: rgba(255, 170, 0, 0.45);
+    z-index: 1;
+    pointer-events: none;
+  }
+
   .bar-wrap { width: 62px; height: 8px; background: rgba(255,255,255,0.15); border-radius: 4px; overflow: hidden; margin-top: 3px; border: 1px solid rgba(255,255,255,0.25); }
   #nitro-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #ff007f, #00f3ff); }
   #fuel-bar { width: 100%; height: 100%; background: linear-gradient(90deg, #ff5500, #00ff88); }
@@ -106,7 +152,7 @@
     display: none; pointer-events: none; white-space: nowrap;
   }
 
-  /* CORNER ACHIEVEMENT TOAST (TOP-RIGHT CORNER, ZERO VIEW OBSTRUCTION) */
+  /* CORNER ACHIEVEMENT TOAST */
   #achv-toast {
     position: fixed;
     top: 94px;
@@ -148,10 +194,10 @@
   .btn-nitro { width: 64px; height: 74px; border-color: #ff007f; color: #ff66b2; font-size: 13px; }
   .btn-nitro.active { background: rgba(255, 0, 127, 0.5); color: #fff; }
 
-  .btn-brake { width: 58px; height: 62px; border-color: #ffaa00; color: #ffcc66; font-size: 12px; }
+  .btn-brake { width: 62px; height: 66px; border-color: #ffaa00; color: #ffcc66; font-size: 12px; }
   .btn-brake.active { background: rgba(255, 170, 0, 0.45); color: #fff; }
 
-  /* MODALS (PIT STOP SHOP, ACHIEVEMENTS, CHALLENGES & ROADMAP) */
+  /* MODALS */
   .modal-backdrop {
     position: absolute; inset: 0;
     background: rgba(6, 4, 18, 0.92);
@@ -161,7 +207,7 @@
   }
   .modal-card {
     position: relative;
-    width: 100%; max-width: 400px; max-height: 84vh;
+    width: 100%; max-width: 420px; max-height: 86vh;
     overflow-y: auto; -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
     background: #10142c; border: 2px solid #00ff88;
@@ -183,7 +229,7 @@
     font-weight: 900;
     cursor: pointer;
   }
-  .shop-bal { color: #ffe600; font-size: 13px; font-weight: 900; margin-bottom: 10px; text-align: left; }
+  .shop-bal { color: #ffe600; font-size: 12.5px; font-weight: 900; margin-bottom: 10px; text-align: left; line-height: 1.35; }
   .shop-item {
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
     background: rgba(255,255,255,0.06); border: 1px solid rgba(0, 243, 255, 0.35);
@@ -194,7 +240,7 @@
   .buy-btn {
     background: #ffe600; color: #070510; border: none;
     border-radius: 8px; padding: 8px 10px; font-weight: 900; font-size: 11px;
-    cursor: pointer; min-width: 84px; flex-shrink: 0;
+    cursor: pointer; min-width: 92px; flex-shrink: 0;
   }
   .buy-btn:disabled { background: #333; color: #777; cursor: not-allowed; }
   .modal-primary-btn {
@@ -204,31 +250,21 @@
   }
 
   /* TABS INSIDE CHALLENGE & ROADMAP MODAL */
-  .tab-bar {
-    display: flex; gap: 6px; margin-bottom: 12px;
-  }
+  .tab-bar { display: flex; gap: 6px; margin-bottom: 12px; }
   .tab-btn {
     flex: 1; padding: 7px 6px; border-radius: 9px;
     background: rgba(255,255,255,0.06); border: 1px solid rgba(0,243,255,0.35);
     color: #8892b0; font-size: 11px; font-weight: 900; cursor: pointer;
   }
-  .tab-btn.active {
-    background: #ffe600; color: #070510; border-color: #ffe600;
-  }
+  .tab-btn.active { background: #ffe600; color: #070510; border-color: #ffe600; }
 
-  /* CHALLENGE CARDS */
   .chal-card {
     background: rgba(255,255,255,0.05);
     border: 1px solid rgba(0, 243, 255, 0.35);
     border-radius: 11px; padding: 10px; margin-bottom: 8px; text-align: left;
   }
-  .chal-card.active-chal {
-    background: rgba(255, 230, 0, 0.12);
-    border: 1.5px solid #ffe600;
-  }
-  .chal-card-head {
-    display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px;
-  }
+  .chal-card.active-chal { background: rgba(255, 230, 0, 0.12); border: 1.5px solid #ffe600; }
+  .chal-card-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
   .chal-card-head b { font-size: 13px; color: #fff; }
   .chal-card.active-chal .chal-card-head b { color: #ffe600; }
   .chal-pill {
@@ -243,51 +279,23 @@
   .chal-select-btn:disabled { background: #2b3252; color: #8892b0; cursor: default; }
 
   /* ROADMAP TIMELINE */
-  .roadmap-wrap {
-    position: relative;
-    padding-left: 22px;
-    text-align: left;
-  }
+  .roadmap-wrap { position: relative; padding-left: 22px; text-align: left; }
   .roadmap-wrap::before {
-    content: '';
-    position: absolute;
-    left: 7px; top: 6px; bottom: 6px;
-    width: 3px;
-    background: linear-gradient(180deg, #00ff88, #00f3ff, #ff007f, #ffe600);
-    border-radius: 3px;
+    content: ''; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 3px;
+    background: linear-gradient(180deg, #00ff88, #00f3ff, #ff007f, #ffe600); border-radius: 3px;
   }
   .rm-node {
-    position: relative;
-    background: rgba(255,255,255,0.05);
-    border: 1px solid rgba(255,255,255,0.16);
-    border-radius: 10px;
-    padding: 8px 10px;
-    margin-bottom: 9px;
+    position: relative; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 10px; padding: 8px 10px; margin-bottom: 9px;
   }
   .rm-node::before {
-    content: '';
-    position: absolute;
-    left: -19px; top: 12px;
-    width: 11px; height: 11px;
-    border-radius: 50%;
-    background: #1a203c;
-    border: 2px solid #00f3ff;
+    content: ''; position: absolute; left: -19px; top: 12px; width: 11px; height: 11px;
+    border-radius: 50%; background: #1a203c; border: 2px solid #00f3ff;
   }
-  .rm-node.reached {
-    background: rgba(0, 255, 136, 0.11);
-    border-color: #00ff88;
-  }
-  .rm-node.reached::before {
-    background: #00ff88;
-    box-shadow: 0 0 8px #00ff88;
-  }
-  .rm-node.next-target {
-    border-color: #ffe600;
-    background: rgba(255, 230, 0, 0.08);
-  }
-  .rm-node.next-target::before {
-    background: #ffe600;
-  }
+  .rm-node.reached { background: rgba(0, 255, 136, 0.11); border-color: #00ff88; }
+  .rm-node.reached::before { background: #00ff88; box-shadow: 0 0 8px #00ff88; }
+  .rm-node.next-target { border-color: #ffe600; background: rgba(255, 230, 0, 0.08); }
+  .rm-node.next-target::before { background: #ffe600; }
   .rm-top { display: flex; justify-content: space-between; align-items: center; }
   .rm-km { font-size: 11px; font-weight: 900; color: #00f3ff; }
   .rm-node.reached .rm-km { color: #00ff88; }
@@ -298,14 +306,10 @@
   /* ACHIEVEMENT LIST ITEMS */
   .achv-item {
     display: flex; justify-content: space-between; align-items: center; gap: 10px;
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.15);
     border-radius: 11px; padding: 9px 11px; margin-bottom: 8px; text-align: left;
   }
-  .achv-item.unlocked {
-    background: rgba(255, 230, 0, 0.12);
-    border-color: #ffe600;
-  }
+  .achv-item.unlocked { background: rgba(255, 230, 0, 0.12); border-color: #ffe600; }
   .achv-item b { display: block; font-size: 13px; color: #ccc; }
   .achv-item.unlocked b { color: #ffe600; }
   .achv-item span { font-size: 11px; color: #8892b0; }
@@ -313,99 +317,112 @@
     font-size: 10px; font-weight: 900; padding: 4px 7px; border-radius: 6px;
     background: #222842; color: #778; flex-shrink: 0;
   }
-  .achv-item.unlocked .achv-badge {
-    background: #00ff88; color: #070510;
-  }
+  .achv-item.unlocked .achv-badge { background: #00ff88; color: #070510; }
 
-  /* START / GAME OVER OVERLAY — FIXED VIEWPORT FIT SO RETRY BUTTON NEVER SUBMERGES */
+  /* START / DEATH OVERLAY — COMPACT FIT SO BOTH RESTART BUTTONS ALWAYS FIT ON SCREEN WITHOUT SCROLLING */
   #overlay {
     position: fixed;
     inset: 0;
-    background: radial-gradient(circle at center, rgba(18,12,42,0.82), rgba(5,4,14,0.96));
+    background: radial-gradient(circle at center, rgba(18,12,42,0.86), rgba(5,4,14,0.97));
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     color: #fff;
     text-align: center;
-    padding: 16px;
+    padding: 8px 12px;
     pointer-events: auto;
     z-index: 20;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    touch-action: pan-y;
+    overflow: hidden;
   }
   .overlay-inner {
     width: 100%;
-    max-width: 380px;
-    max-height: 94dvh;
-    overflow-y: auto;
-    padding: 14px 12px;
+    max-width: 560px;
+    max-height: 96dvh;
+    padding: 8px 10px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
   }
   h1 {
-    font-size: clamp(22px, 6vw, 31px);
+    font-size: clamp(19px, 5vw, 28px);
     font-weight: 900;
-    letter-spacing: 1.2px;
+    letter-spacing: 1px;
     color: #ffe600;
     text-shadow: 0 0 18px #00f3ff, 0 0 28px #ff007f;
-    margin-bottom: 6px;
-    line-height: 1.15;
+    margin-bottom: 4px;
+    line-height: 1.1;
   }
-  .tag { font-size: 11px; letter-spacing: 2px; color: #00f3ff; font-weight: bold; margin-bottom: 10px; }
+  .tag { font-size: 10px; letter-spacing: 1.6px; color: #00f3ff; font-weight: bold; margin-bottom: 6px; }
   #overlay-desc {
     color: #ddd;
-    font-size: 12px;
-    line-height: 1.4;
-    max-width: 330px;
-    margin-bottom: 14px;
+    font-size: 11.5px;
+    line-height: 1.35;
+    max-width: 460px;
+    margin-bottom: 10px;
   }
   #final-stats {
-    margin-bottom: 14px;
-    font-size: 14px;
-    line-height: 1.5;
+    margin-bottom: 10px;
+    font-size: 12.5px;
+    line-height: 1.4;
     color: #ffe600;
-    background: rgba(12, 16, 36, 0.85);
-    border: 1px solid rgba(0, 243, 255, 0.4);
-    border-radius: 12px;
-    padding: 10px 14px;
+    background: rgba(12, 16, 36, 0.88);
+    border: 1px solid rgba(0, 243, 255, 0.45);
+    border-radius: 10px;
+    padding: 7px 12px;
     width: 100%;
     display: none;
   }
   .overlay-btn-row {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: row;
+    flex-wrap: nowrap;
     gap: 8px;
     justify-content: center;
+    align-items: stretch;
     width: 100%;
   }
   #start-btn {
-    padding: 13px 28px;
-    font-size: 17px;
+    flex: 1;
+    min-width: 0;
+    padding: 11px 12px;
+    font-size: clamp(11px, 3vw, 14px);
     font-weight: 900;
-    letter-spacing: 1.5px;
+    letter-spacing: 0.8px;
     color: #070510;
     background: #ffe600;
-    box-shadow: 0 0 20px rgba(255, 230, 0, 0.45);
+    box-shadow: 0 0 16px rgba(255, 230, 0, 0.45);
     border: none;
     border-radius: 50px;
     cursor: pointer;
-    flex-shrink: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .secondary-pill-btn {
-    padding: 11px 18px;
-    font-size: 12px;
+  #checkpoint-btn {
+    flex: 1;
+    min-width: 0;
+    padding: 11px 12px;
+    font-size: clamp(11px, 3vw, 14px);
     font-weight: 900;
-    letter-spacing: 1px;
-    color: #00f3ff;
-    background: rgba(16, 22, 48, 0.95);
-    border: 1.5px solid #00f3ff;
+    letter-spacing: 0.8px;
+    color: #070510;
+    background: #00ff88;
+    box-shadow: 0 0 16px rgba(0, 255, 136, 0.45);
+    border: none;
     border-radius: 50px;
     cursor: pointer;
-    flex-shrink: 0;
+    display: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #checkpoint-btn:disabled {
+    background: #232942;
+    color: #6c779c;
+    box-shadow: none;
+    cursor: not-allowed;
   }
 
   /* MANDATORY LANDSCAPE CHECK OVERLAY ON START */
@@ -423,43 +440,14 @@
     padding: 24px;
     pointer-events: auto;
   }
-  #portrait-lock-banner.active-lock {
-    display: flex;
-  }
-  #portrait-lock-banner .rot-icon {
-    font-size: 52px;
-    color: #ffe600;
-    margin-bottom: 12px;
-    text-shadow: 0 0 18px rgba(255, 230, 0, 0.65);
-  }
-  #portrait-lock-banner b {
-    font-size: 19px;
-    color: #00f3ff;
-    letter-spacing: 1.2px;
-    display: block;
-    margin-bottom: 8px;
-  }
-  #portrait-lock-banner p {
-    font-size: 13px;
-    color: #cdd6f4;
-    max-width: 300px;
-    line-height: 1.45;
-    margin-bottom: 12px;
-  }
+  #portrait-lock-banner.active-lock { display: flex; }
+  #portrait-lock-banner .rot-icon { font-size: 52px; color: #ffe600; margin-bottom: 12px; text-shadow: 0 0 18px rgba(255, 230, 0, 0.65); }
+  #portrait-lock-banner b { font-size: 19px; color: #00f3ff; letter-spacing: 1.2px; display: block; margin-bottom: 8px; }
+  #portrait-lock-banner p { font-size: 13px; color: #cdd6f4; max-width: 300px; line-height: 1.45; margin-bottom: 12px; }
   .lock-badge {
-    font-size: 11px;
-    font-weight: 900;
-    color: #ff66b2;
-    border: 1px solid #ff007f;
-    background: rgba(255, 0, 127, 0.14);
-    padding: 6px 12px;
-    border-radius: 999px;
-    letter-spacing: 0.8px;
+    font-size: 11px; font-weight: 900; color: #ff66b2; border: 1px solid #ff007f;
+    background: rgba(255, 0, 127, 0.14); padding: 6px 12px; border-radius: 999px; letter-spacing: 0.8px;
   }
-
-
-
-
 </style>
 </head>
 <body>
@@ -470,7 +458,6 @@
   <div class="lock-badge" id="orient-status-badge">ORIENTATION: PORTRAIT DETECTED</div>
 </div>
 
-
 <canvas id="game"></canvas>
 <div id="yt-bgm-wrap"></div>
 
@@ -478,7 +465,7 @@
   <div class="hud-top-wrap">
     <div class="hud-top">
       <div class="stat-box">
-        <div class="label">Bounty</div>
+        <div class="label" id="bounty-tier-label">Bounty (+10/s)</div>
         <div class="val" id="score">0</div>
       </div>
       <div class="stat-box">
@@ -493,7 +480,7 @@
       <button class="hud-btn" id="bgm-btn" type="button" style="border-color:#ff007f; color:#ff66b2;">BGM<small id="bgm-status">AUTO</small></button>
       
       <div class="stat-box">
-        <div class="label" style="color:#00ff88;">Fuel</div>
+        <div class="label" id="fuel-eco-label" style="color:#00ff88;">Fuel (1.0x)</div>
         <div class="bar-wrap"><div id="fuel-bar"></div></div>
       </div>
       <div class="stat-box">
@@ -501,11 +488,17 @@
         <div class="bar-wrap"><div id="nitro-bar"></div></div>
       </div>
       <div class="stat-box" style="text-align:right;">
-        <div class="label">KM/H</div>
+        <div class="label" id="gear-label">KM/H</div>
         <div class="val" id="speed">0</div>
       </div>
-    </div>
 
+      <!-- TOP RIGHT JERRY CAN / PETROL STAND / PIT SHOP TOGGLE BUTTON -->
+      <button id="jerry-hud-btn" type="button">
+        <div id="jerry-hold-fill"></div>
+        <span id="jerry-btn-title">&#9981; CANS: 0</span>
+        <small id="jerry-btn-sub">HOLD +10%</small>
+      </button>
+    </div>
   </div>
 
   <div id="banner-alert">SHIELD ACTIVE: 5.0s</div>
@@ -526,7 +519,7 @@
       <div class="touch-btn" id="btn-right">&#9654;<small>RIGHT</small></div>
     </div>
     <div class="btn-group">
-      <div class="touch-btn btn-brake" id="btn-brake">BRK<small>STOP</small></div>
+      <div class="touch-btn btn-brake" id="btn-brake">BRK<small>STOP / REV</small></div>
       <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
         <div class="touch-btn btn-nitro" id="btn-nitro">N2O<small>NO REFILL</small></div>
         <div class="touch-btn btn-gas" id="btn-gas">GAS<small>THROTTLE</small></div>
@@ -535,14 +528,48 @@
   </div>
 </div>
 
-<!-- SCROLLABLE 15 KM PIT STOP BANANA SHOP -->
+<!-- 5x5 PETROL STAND MENU (SAME STYLE AS PIT-STOP SHOP, WITH INFLATION) -->
+<div id="pump-modal" class="modal-backdrop">
+  <div class="modal-card" style="border-color:#ffaa00;">
+    <div class="shop-top-bar">
+      <h2 style="color:#ffaa00;">5x5 PETROL &amp; N2O STAND</h2>
+      <button class="close-x-btn" type="button" onclick="closePumpMenu()">&#10005; CLOSE</button>
+    </div>
+    <div class="shop-bal" id="pump-bal-line">
+      BANANAS: <span id="pump-bananas">0</span> &bull; INFLATION: <span id="pump-infl">1.00x</span><br>
+      <span style="color:#00ff88; font-size:11px;">FUEL: <span id="pump-cur-fuel">100%</span> &bull; N2O: <span id="pump-cur-n2o">100%</span></span>
+    </div>
+
+    <div class="shop-item" style="border-color:#00ff88; background:rgba(0,255,136,0.09);">
+      <div>
+        <b style="color:#00ff88;">&#9981; +50% PETROL CAPACITY</b>
+        <span>Base price: 20 Bananas (scales with Banana Inflation). Fills tank by +50% up to 100%.</span>
+      </div>
+      <button class="buy-btn" id="pump-buy-fuel" style="background:#00ff88; color:#070510;" onclick="buyPumpSupply('fuel')">20 BANANAS</button>
+    </div>
+
+    <div class="shop-item" style="border-color:#ff007f; background:rgba(255,0,127,0.09);">
+      <div>
+        <b style="color:#ff66b2;">&#9889; +50% N2O CAPACITY</b>
+        <span>Base price: 10 Bananas (scales with Banana Inflation). Fills N2O tank by +50% up to 100%.</span>
+      </div>
+      <button class="buy-btn" id="pump-buy-n2o" style="background:#ff007f; color:#fff;" onclick="buyPumpSupply('n2o')">10 BANANAS</button>
+    </div>
+
+    <button class="modal-primary-btn" style="background:#ffaa00; color:#070510;" type="button" onclick="closePumpMenu()">CLOSE &amp; RETURN TO ROAD</button>
+  </div>
+</div>
+
+<!-- SCROLLABLE 15 KM PIT STOP BANANA SHOP (WITH INFLATION & TOGGLABLE IN GREEN LANE) -->
 <div id="shop-modal" class="modal-backdrop">
   <div class="modal-card">
     <div class="shop-top-bar">
       <h2>15 KM PIT-STOP SHOP</h2>
       <button class="close-x-btn" type="button" onclick="closeShop()">&#10005; CLOSE</button>
     </div>
-    <div class="shop-bal">BANANAS AVAILABLE: <span id="shop-bananas">0</span></div>
+    <div class="shop-bal">
+      BANANAS: <span id="shop-bananas">0</span> &bull; CANS: <span id="shop-cans">0</span> &bull; INFLATION: <span id="shop-infl" style="color:#ff66b2;">1.00x</span>
+    </div>
 
     <div style="display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap;">
       <button class="hud-btn" id="shop-quests-btn" type="button" style="flex:1; min-width:85px; border-color:#00f3ff; color:#00f3ff;" onclick="openQuestModalFromShop('challenges')">QUESTS<small id="quests-mini">LIVE QUESTS</small></button>
@@ -550,7 +577,25 @@
       <button class="hud-btn" id="shop-reset-achv-btn" type="button" style="flex:1; min-width:85px; border-color:#ff3355; color:#ff6680;" onclick="resetAchievementsInShop()">RESET ACHV<small>WIPE PROGRESS</small></button>
     </div>
 
-    <div style="font-size:11px; font-weight:900; color:#00f3ff; text-align:left; margin:6px 0;">VEHICLE &amp; POWER ITEMS</div>
+    <div style="font-size:11px; font-weight:900; color:#00f3ff; text-align:left; margin:6px 0;">CHECKPOINT, FUEL CANS &amp; VEHICLE ITEMS (INFLATION ADJUSTED)</div>
+
+    <!-- SAVE CHECKPOINT ITEM (BASE 2 BANANAS) -->
+    <div class="shop-item" style="border-color:#00ff88; background:rgba(0,255,136,0.09);">
+      <div>
+        <b id="save-cp-title" style="color:#00ff88;">SAVE CHECKPOINT (NONE SAVED)</b>
+        <span id="save-cp-sub">Save your current KM, upgrades &amp; stats so you can respawn here if you crash!</span>
+      </div>
+      <button class="buy-btn" id="buy-save-cp" style="background:#00ff88; color:#070510;" onclick="buySaveCheckpoint()">2 BANANAS</button>
+    </div>
+
+    <!-- JERRY CAN ITEM (BASE 5 BANANAS, +10% FUEL PER CAN, STACKABLE) -->
+    <div class="shop-item" style="border-color:#ffaa00; background:rgba(255,170,0,0.09);">
+      <div>
+        <b id="jerry-shop-title" style="color:#ffaa00;">&#9981; JERRY CAN (+10% FUEL) [OWNED: 0]</b>
+        <span>Emergency reserve can! Long-press the top-right Can icon anytime to pour +10% fuel (stacks per can).</span>
+      </div>
+      <button class="buy-btn" id="buy-jerry-can" style="background:#ffaa00; color:#070510;" onclick="buyJerryCan()">5 BANANAS</button>
+    </div>
 
     <div class="shop-item">
       <div><b>REFILL FUEL (100%)</b><span>Keep the V8 roaring on the highway</span></div>
@@ -583,12 +628,12 @@
     </div>
 
     <div class="shop-item">
-      <div><b>POTASSIUM MAGNET (+1,500 BOUNTY)</b><span>Instant heavy cyber bounty injection</span></div>
+      <div><b>POTASSIUM MAGNET (+1,500 BOUNTY)</b><span>Raises Bounty Heat (higher risk &amp; score mult)</span></div>
       <button class="buy-btn" id="buy-bounty-pack" onclick="buyUpgrade('bounty_pack', 6)">6 BANANAS</button>
     </div>
 
     <div class="shop-item">
-      <div><b>MEGA BOUNTY VAULT (+4,000 BOUNTY)</b><span>Massive bounty surge for high scores</span></div>
+      <div><b>MEGA BOUNTY VAULT (+4,000 BOUNTY)</b><span>Massive bounty surge for higher Heat Tiers</span></div>
       <button class="buy-btn" id="buy-mega-bounty" onclick="buyUpgrade('mega_bounty', 14)">14 BANANAS</button>
     </div>
 
@@ -660,7 +705,7 @@
     <div style="font-size:11px; font-weight:900; color:#ffe600; text-align:left; margin:10px 0 6px;">BUY INSANE QUESTS IN SHOP (HIGH PRICE &bull; HEAVY PRIZE)</div>
     <div id="shop-quest-list"></div>
 
-    <button class="modal-primary-btn" type="button" onclick="closeShop()">CLOSE &amp; RETURN TO HIGHWAY</button>
+    <button class="modal-primary-btn" type="button" onclick="closeShop()">CLOSE &amp; TOGGLE BACK TO ROAD</button>
   </div>
 </div>
 
@@ -698,15 +743,16 @@
   </div>
 </div>
 
-<!-- START / RETRY OVERLAY -->
+<!-- START / DEATH OVERLAY -->
 <div id="overlay">
   <div class="overlay-inner">
-    <div class="tag">QUEEN'S CYBER HIGHWAY // POTASSIUM EDITION // VERCEL FINAL</div>
-    <h1>KRIS, GET THE BANANA!</h1>
-    <p id="overlay-desc">Kris, grab the bananas so you don't get potassium deficiency! Pick fun challenges, explore Cyber Field buildings &amp; neon data-plants, and pull into the RIGHT Pit-Stop Lane every 15 KM!</p>
+    <div class="tag" id="overlay-tag">QUEEN'S CYBER HIGHWAY // POTASSIUM EDITION</div>
+    <h1 id="overlay-title">KRIS, GET THE BANANA!</h1>
+    <p id="overlay-desc">Kris, grab the bananas so you don't get potassium deficiency! Pull into 5x5 Petrol Stands (20🍌 Petrol / 10🍌 N2O) or toggle the 15 KM Green-Lane Shop.</p>
     <div id="final-stats"></div>
     <div class="overlay-btn-row">
       <button id="start-btn" type="button">GET THE BANANA</button>
+      <button id="checkpoint-btn" type="button">RESTART FROM CHECKPOINT</button>
     </div>
   </div>
 </div>
@@ -726,7 +772,7 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// --- SAFE WEB AUDIO ENGINE (SFX + 144 BPM SYNTH FALLBACK) ---
+// --- SAFE WEB AUDIO ENGINE ---
 let audioCtx = null, osc = null, bgmGain = null, bgmTimer = null;
 let bgmMutedByUser = false;
 let synthFallbackActive = false;
@@ -826,7 +872,7 @@ function playSfx(freq, type, dur, vol) {
   } catch (e) {}
 }
 
-// --- ONLINE YOUTUBE BGM (XR2QQMfeJbg) WITH SYNTH/OFFLINE FALLBACK ---
+// --- ONLINE YOUTUBE BGM ---
 const YT_VIDEO_ID = 'XR2QQMfeJbg';
 const bgmWrap = document.getElementById('yt-bgm-wrap');
 const bgmStatusEl = document.getElementById('bgm-status');
@@ -941,8 +987,10 @@ window.addEventListener('online', () => {
 let bestDistKm = 0;
 let unlockedAchvs = {};
 let pocketStoredBananas = 0;
-let pocketActive = false; // Minecraft Keep-Inventory style live banana pocket
+let pocketActive = false;
 let nearMissStreak = 0;
+let savedCheckpoint = null;
+
 try {
   const saved = localStorage.getItem('kris_banana_achvs_v2');
   if (saved) {
@@ -951,6 +999,7 @@ try {
     bestDistKm = parsed.bestDistKm || 0;
     pocketStoredBananas = parsed.pocketStoredBananas || 0;
     pocketActive = !!parsed.pocketActive;
+    savedCheckpoint = parsed.savedCheckpoint || null;
   }
 } catch (e) {}
 
@@ -970,6 +1019,7 @@ function refreshLandscapeLock() {
   const banner = document.getElementById('portrait-lock-banner');
   const badge = document.getElementById('orient-status-badge');
   const startBtn = document.getElementById('start-btn');
+  const cpBtn = document.getElementById('checkpoint-btn');
   const blocked = isPortraitBlocked();
   if (banner) {
     banner.classList.toggle('active-lock', blocked);
@@ -980,6 +1030,10 @@ function refreshLandscapeLock() {
   if (startBtn) {
     startBtn.disabled = blocked;
     startBtn.style.opacity = blocked ? '0.4' : '1';
+  }
+  if (cpBtn && cpBtn.style.display !== 'none') {
+    cpBtn.disabled = blocked || !savedCheckpoint;
+    cpBtn.style.opacity = (blocked || !savedCheckpoint) ? '0.45' : '1';
   }
   return blocked;
 }
@@ -992,8 +1046,20 @@ window.addEventListener('resize', () => {
   refreshLandscapeLock();
 });
 
+// --- REAL-LIFE INFLATION MECHANIC (SCALES RELATIVE TO BANANA MONEY SUPPLY) ---
+function getInflationMultiplier() {
+  if (bananasCollected <= 10) return 1.0;
+  const excessSupply = bananasCollected - 10;
+  const rawMult = 1 + (excessSupply / 25) * 0.18 + Math.pow(excessSupply / 60, 1.35) * 0.25;
+  return Math.min(4.5, Math.round(rawMult * 100) / 100);
+}
+
+function getInflatedPrice(baseCost) {
+  return Math.max(1, Math.round(baseCost * getInflationMultiplier()));
+}
+
 function getPocketPrice() {
-  return 15;
+  return getInflatedPrice(15);
 }
 
 function saveProgress() {
@@ -1002,12 +1068,12 @@ function saveProgress() {
       achvs: unlockedAchvs,
       bestDistKm: bestDistKm,
       pocketStoredBananas: pocketStoredBananas,
-      pocketActive: pocketActive
+      pocketActive: pocketActive,
+      savedCheckpoint: savedCheckpoint
     }));
   } catch (e) {}
 }
 
-// Minecraft Keep-Inventory style: real-time sync of current bananas into the Pocket
 function syncBananaPocketRealtime() {
   if (!pocketActive) return;
   pocketStoredBananas = Math.max(0, Math.floor(bananasCollected));
@@ -1046,12 +1112,12 @@ const ACHIEVEMENTS_DEF = [
 ];
 
 const ROADMAP_MILESTONES = [
-  { km: 0, title: 'CYBER FIELD ENTRANCE', desc: "Launch onto Queen's Neon Highway. Grab early bananas for Potassium!", reward: '5.0s Start Shield' },
-  { km: 3, title: 'TRAFFIC GAUNTLET SECTOR', desc: 'High-speed lane weaving zone. Chain Near Misses for +50 Bounty each.', reward: 'Near-Miss Multiplier' },
-  { km: 7.5, title: 'HALFWAY POTASSIUM RUSH', desc: 'Fuel drops below half—conserve N2O or complete timed challenges for extra bananas.', reward: 'Challenge Bonus Tier' },
-  { km: 15, title: 'FIRST 15 KM PIT-STOP PLAZA', desc: 'Pull into the green RIGHT lane and brake to a stop! Refill Fuel, N2O, or buy Twin-Turbo.', reward: 'Pit-Stop Shop Access' },
-  { km: 30, title: 'STAGE-2 TWIN-TURBO EXPRESSWAY', desc: 'Second Pit-Stop Plaza at 30 KM. Stack Twin-Turbo + Ceramic Brakes for 380+ KM/H.', reward: 'Hyper-Speed Tier' },
-  { km: 45, title: "QUEEN'S OVERDRIVE SANCTUARY", desc: '45 KM Endurance Milestone! Only true Potassium Legends reach this sector.', reward: 'Supreme Banana Crown' }
+  { km: 0, title: 'CYBER FIELD ENTRANCE', desc: "Launch onto Queen's Neon Highway. Bounty grows +10/sec automatically!", reward: '5.0s Start Shield' },
+  { km: 3, title: 'TRAFFIC GAUNTLET SECTOR', desc: 'Dense highway traffic flows faster as your bounty climbs!', reward: 'Near-Miss Multiplier' },
+  { km: 7.5, title: 'HALFWAY POTASSIUM RUSH', desc: 'Stop at 5x5 Petrol Stands (20🍌 for +50% Fuel, 10🍌 for +50% N2O) or use Jerry Cans!', reward: 'Challenge Bonus Tier' },
+  { km: 15, title: 'FIRST 15 KM PIT-STOP PLAZA', desc: 'Pull into the green RIGHT lane and toggle the Shop button anytime while parked there!', reward: 'Pit-Stop Shop Access' },
+  { km: 30, title: 'STAGE-2 TWIN-TURBO EXPRESSWAY', desc: 'Second Pit-Stop Plaza at 30 KM. Higher Bounty = heavier engine fuel burn!', reward: 'Hyper-Speed Tier' },
+  { km: 45, title: "QUEEN'S OVERDRIVE SANCTUARY", desc: '45 KM Endurance Milestone! Push through high-speed traffic and claim the crown.', reward: 'Supreme Banana Crown' }
 ];
 
 const CHALLENGE_CATALOG = [
@@ -1146,7 +1212,17 @@ function updateAchvHudCount() {
 }
 updateAchvHudCount();
 
-// --- MODAL STATE HANDLING (PAUSES SAFELY DURING PLAY) ---
+// --- BOUNTY TIER UTILITY: HIGHER BOUNTY = LESS FUEL EFFICIENCY (HEAVIER HEAT / AGGRESSIVE THROTTLE) ---
+function getBountyRankInfo(bountyVal) {
+  const fuelBurnPenalty = Math.min(2.35, 1.0 + (bountyVal / 8500) * 0.28 + (bountyVal > 1000 ? 0.10 : 0));
+  if (bountyVal >= 50000) return { tier: 5, name: 'HEAT 5: CYBER KING', mult: 1.25, speedBonus: 2600, fuelDrainMult: fuelBurnPenalty };
+  if (bountyVal >= 25000) return { tier: 4, name: 'HEAT 4: MOST WANTED', mult: 1.20, speedBonus: 1900, fuelDrainMult: fuelBurnPenalty };
+  if (bountyVal >= 10000) return { tier: 3, name: 'HEAT 3: APEX ACE', mult: 1.15, speedBonus: 1300, fuelDrainMult: fuelBurnPenalty };
+  if (bountyVal >= 1000)  return { tier: 2, name: 'HEAT 2: WANTED', mult: 1.10, speedBonus: 750, fuelDrainMult: fuelBurnPenalty };
+  return { tier: 1, name: 'HEAT 1: ROOKIE', mult: 1.00, speedBonus: 0, fuelDrainMult: fuelBurnPenalty };
+}
+
+// --- MODAL STATE HANDLING ---
 let stateBeforeModal = 'MENU';
 function pauseForModal() {
   if (state === 'PLAY') {
@@ -1204,8 +1280,6 @@ function closeAchvModal() {
   }
 }
 
-
-
 // --- CHALLENGE & ROADMAP MODAL ---
 let activeQuestTab = 'challenges';
 function openQuestModal(tab, fromShop) {
@@ -1242,18 +1316,18 @@ function renderQuestModalContent() {
   const maxKmEver = Math.max(bestDistKm, curKm);
   document.getElementById('quest-modal-sub').textContent = `RUN CHALLENGES: ${challengesCompletedRun} • BEST DIST: ${maxKmEver.toFixed(2)} KM`;
 
-  // Render Challenges Tab
   const chalView = document.getElementById('quest-challenges-view');
-  chalView.innerHTML = `<div style="font-size:11px; color:#ffe600; font-weight:800; margin-bottom:8px; text-align:left;">YOUR BANANAS: ${bananasCollected} 🍌 &bull; QUESTS DO NOT AUTO-START — PAY ENTRY PRICE TO BEGIN</div>` + CHALLENGE_CATALOG.map(c => {
+  chalView.innerHTML = `<div style="font-size:11px; color:#ffe600; font-weight:800; margin-bottom:8px; text-align:left;">YOUR BANANAS: ${bananasCollected} 🍌 &bull; INFLATION: ${getInflationMultiplier().toFixed(2)}x</div>` + CHALLENGE_CATALOG.map(c => {
     const isCur = activeChallenge && activeChallenge.id === c.id;
-    const canAfford = bananasCollected >= c.entryCost;
+    const cost = getInflatedPrice(c.entryCost);
+    const canAfford = bananasCollected >= cost;
     const progText = isCur
       ? (c.type === 'highspeed_time' || c.type === 'nitro' || c.type === 'dist'
           ? `${Math.min(c.target, activeChallenge.cur).toFixed(1)} / ${c.target.toFixed(1)}`
           : `${Math.min(c.target, Math.floor(activeChallenge.cur))} / ${c.target}`)
-      : `PRICE: ${c.entryCost} 🍌 &rarr; PRIZE: +${c.rewardBananas} 🍌 &amp; +${c.rewardBounty}`;
+      : `PRICE: ${cost} 🍌 &rarr; PRIZE: +${c.rewardBananas} 🍌 &amp; +${c.rewardBounty}`;
     const btnDisabled = isCur || !!activeChallenge || !canAfford;
-    const btnLabel = isCur ? 'IN PROGRESS' : (activeChallenge ? 'QUEST ACTIVE' : (canAfford ? `PAY ${c.entryCost} 🍌 &amp; START` : `NEED ${c.entryCost} 🍌`));
+    const btnLabel = isCur ? 'IN PROGRESS' : (activeChallenge ? 'QUEST ACTIVE' : (canAfford ? `PAY ${cost} 🍌 &amp; START` : `NEED ${cost} 🍌`));
     return `<div class="chal-card ${isCur ? 'active-chal' : ''}">
       <div class="chal-card-head">
         <b>${c.name}</b>
@@ -1269,7 +1343,6 @@ function renderQuestModalContent() {
     </div>`;
   }).join('');
 
-  // Render Roadmap Tab
   const rmView = document.getElementById('quest-roadmap-view');
   let nextFound = false;
   rmView.innerHTML = `<div class="roadmap-wrap">` + ROADMAP_MILESTONES.map(m => {
@@ -1291,8 +1364,6 @@ function renderQuestModalContent() {
     </div>`;
   }).join('') + `</div>`;
 }
-
-
 
 // --- EXCITING DYNAMIC CHALLENGE ENGINE ---
 let activeChallenge = null;
@@ -1322,15 +1393,16 @@ function activateChallengeFromDef(def) {
 function startPaidChallengeById(id) {
   const def = CHALLENGE_CATALOG.find(c => c.id === id);
   if (!def) return;
-  if (bananasCollected < def.entryCost) {
+  const cost = getInflatedPrice(def.entryCost);
+  if (bananasCollected < cost) {
     playSfx(180, 'sawtooth', 0.2, 0.16);
-    showPopup(`NEED ${def.entryCost} BANANAS TO ENTER!`, '#ff3355');
+    showPopup(`NEED ${cost} BANANAS TO ENTER!`, '#ff3355');
     return;
   }
-  bananasCollected -= def.entryCost;
+  bananasCollected -= cost;
   activateChallengeFromDef(def);
   playSfx(740, 'triangle', 0.16, 0.16);
-  showPopup(`QUEST STARTED (-${def.entryCost} 🍌) • WIN +${def.rewardBananas} 🍌!`, '#ffe600');
+  showPopup(`QUEST STARTED (-${cost} 🍌) • WIN +${def.rewardBananas} 🍌!`, '#ffe600');
   syncHud(true);
   renderQuestModalContent();
 }
@@ -1352,7 +1424,7 @@ function syncChallengeUI() {
   if (!activeChallenge) {
     strip.classList.remove('urgent');
     tagEl.textContent = 'NO QUEST';
-    textEl.textContent = 'Tap to Buy & Start a Hard Quest';
+    textEl.textContent = 'Buy a Hard Quest in Shop';
     progEl.textContent = 'IDLE';
     timerEl.style.display = 'none';
     return;
@@ -1414,6 +1486,7 @@ const SEG_COUNT = 600;
 const DRAW_DIST = 115;
 const UNITS_PER_KM = 42000;
 const SHOP_INTERVAL_KM = 15;
+const PUMP_INTERVAL_KM = 4.5;
 const EXIT_RUNWAY_KM = 1.2;
 const LANES = [-0.65, 0, 0.65];
 
@@ -1463,7 +1536,7 @@ const cyberDecors = Array.from({ length: 12 }, (_, d) => {
   };
 });
 
-const MAX_RENDERABLES = 22;
+const MAX_RENDERABLES = 26;
 const renderables = Array.from({ length: MAX_RENDERABLES }, () => ({
   type: 'car', relZ: 0, worldX: 0, worldY: 0, color: '#fff', scaleH: 1
 }));
@@ -1474,6 +1547,8 @@ let totalDistUnits = 0;
 let nextShopKm = SHOP_INTERVAL_KM;
 let shopServedForKm = 0;
 let shopExitRunwayEnd = 0;
+let nextPumpKm = PUMP_INTERVAL_KM;
+let pumpServedForKm = 0;
 let playerX = 0;
 let speed = 5000;
 let baseMaxSpeed = 14500;
@@ -1485,46 +1560,248 @@ let nitro = 100;
 let fuel = 100;
 let score = 0;
 let bananasCollected = 0;
+let jerryCans = 0;
+let jerryHoldActive = false;
+let jerryHoldProgress = 0;
+let inPumpPadNow = false;
+let inShopGreenLaneNow = false;
+let lastBountyTier = 1;
 let steerTilt = 0;
 let shake = 0;
 let invulnTimer = 0;
 let lastRoadmapMilestoneIdx = 0;
+
 let crashTimer = 0;
 let crashRollAngle = 0;
 let crashSpinVel = 0;
 let crashCamLift = 0;
 let crashFlashAlpha = 0;
+let crashIsExplosion = false;
 let crashSparks = [];
+let explosionRings = [];
 let pendingOverStatsHtml = '';
+let pendingDeathTitle = 'WIPEOUT! CRASHED!';
+let pendingDeathTag = "QUEEN'S CYBER HIGHWAY // CRASH REPORT";
 
-function spawnCrashSparks(cx, cy, count) {
+// --- JERRY CAN / PETROL STAND / GREEN-LANE SHOP TOGGLE BUTTON ---
+const jerryBtnEl = document.getElementById('jerry-hud-btn');
+const jerryHoldFillEl = document.getElementById('jerry-hold-fill');
+const jerryBtnTitleEl = document.getElementById('jerry-btn-title');
+const jerryBtnSubEl = document.getElementById('jerry-btn-sub');
+
+function updateJerryHudVisibility() {
+  if (!jerryBtnEl) return;
+  const isPlayOrShop = (state === 'PLAY' || state === 'SHOP' || state === 'PUMP');
+  const shouldShow = isPlayOrShop && (jerryCans > 0 || inPumpPadNow || inShopGreenLaneNow || state === 'SHOP' || state === 'PUMP');
+  jerryBtnEl.style.display = shouldShow ? 'block' : 'none';
+  jerryBtnEl.classList.toggle('pump-ready', inPumpPadNow || inShopGreenLaneNow || state === 'SHOP' || state === 'PUMP');
+
+  if (state === 'SHOP') {
+    jerryBtnTitleEl.innerHTML = '&#128722; CLOSE SHOP';
+    jerryBtnSubEl.textContent = 'TAP TO TOGGLE';
+  } else if (state === 'PUMP') {
+    jerryBtnTitleEl.innerHTML = '&#9981; CLOSE STAND';
+    jerryBtnSubEl.textContent = 'TAP TO TOGGLE';
+  } else if (inShopGreenLaneNow) {
+    jerryBtnTitleEl.innerHTML = '&#128722; PIT SHOP';
+    jerryBtnSubEl.textContent = 'TAP TO TOGGLE';
+  } else if (inPumpPadNow) {
+    jerryBtnTitleEl.innerHTML = '&#9981; FUEL STAND';
+    jerryBtnSubEl.textContent = jerryCans > 0 ? `TAP: MENU / HOLD: CAN` : 'TAP FOR MENU';
+  } else {
+    jerryBtnTitleEl.innerHTML = `&#9981; CANS: ${jerryCans}`;
+    jerryBtnSubEl.textContent = 'LONG PRESS +10%';
+  }
+  if (!jerryHoldActive) {
+    jerryHoldFillEl.style.width = '0%';
+  }
+}
+
+function useOneJerryCan() {
+  if (jerryCans <= 0) return;
+  if (fuel >= 100) {
+    showPopup('FUEL TANK ALREADY 100%!', '#00ff88');
+    return;
+  }
+  jerryCans -= 1;
+  fuel = Math.min(100, fuel + 10);
+  playSfx(760, 'sine', 0.22, 0.2);
+  showPopup(`POURED JERRY CAN! +10% FUEL (${jerryCans} LEFT)`, '#ffaa00');
+  syncHud(true);
+  updateJerryHudVisibility();
+}
+
+// --- 5x5 PETROL & N2O STAND MENU ---
+function openPumpMenu() {
+  if (state === 'PUMP') return;
+  state = 'PUMP';
+  keys.gas = keys.brake = keys.nitro = keys.left = keys.right = false;
+  jerryHoldActive = false;
+  jerryHoldProgress = 0;
+  updatePumpMenuUI();
+  updateJerryHudVisibility();
+  if (osc && audioCtx) osc.frequency.setTargetAtTime(35, audioCtx.currentTime, 0.05);
+  document.getElementById('pump-modal').style.display = 'flex';
+  playSfx(720, 'triangle', 0.2, 0.18);
+}
+
+function closePumpMenu() {
+  document.getElementById('pump-modal').style.display = 'none';
+  if (state === 'PUMP') {
+    state = 'PLAY';
+  }
+  updateJerryHudVisibility();
+}
+
+function updatePumpMenuUI() {
+  const infl = getInflationMultiplier();
+  const fuelPrice = getInflatedPrice(20);
+  const n2oPrice = getInflatedPrice(10);
+
+  document.getElementById('pump-bananas').textContent = bananasCollected;
+  document.getElementById('pump-infl').textContent = infl.toFixed(2) + 'x';
+  document.getElementById('pump-cur-fuel').textContent = fuel.toFixed(0) + '%';
+  document.getElementById('pump-cur-n2o').textContent = nitro.toFixed(0) + '%';
+
+  const fBtn = document.getElementById('pump-buy-fuel');
+  const nBtn = document.getElementById('pump-buy-n2o');
+  fBtn.textContent = `${fuelPrice} BANANAS`;
+  nBtn.textContent = `${n2oPrice} BANANAS`;
+  fBtn.disabled = bananasCollected < fuelPrice || fuel >= 99.9;
+  nBtn.disabled = bananasCollected < n2oPrice || nitro >= 99.9;
+}
+
+function buyPumpSupply(type) {
+  if (type === 'fuel') {
+    const cost = getInflatedPrice(20);
+    if (bananasCollected < cost || fuel >= 99.9) return;
+    bananasCollected -= cost;
+    fuel = Math.min(100, fuel + 50);
+    syncBananaPocketRealtime();
+    playSfx(880, 'triangle', 0.22, 0.2);
+    showPopup(`+50% PETROL FILLED (-${cost} 🍌)!`, '#00ff88');
+  } else if (type === 'n2o') {
+    const cost = getInflatedPrice(10);
+    if (bananasCollected < cost || nitro >= 99.9) return;
+    bananasCollected -= cost;
+    nitro = Math.min(100, nitro + 50);
+    syncBananaPocketRealtime();
+    playSfx(960, 'sine', 0.22, 0.2);
+    showPopup(`+50% N2O CHARGED (-${cost} 🍌)!`, '#ff007f');
+  }
+  syncHud(true);
+  updatePumpMenuUI();
+}
+
+function startJerryPress(e) {
+  if (e && e.cancelable) e.preventDefault();
+
+  if (state === 'SHOP') {
+    closeShop();
+    return;
+  }
+  if (inShopGreenLaneNow && state === 'PLAY') {
+    openShop();
+    return;
+  }
+
+  if (state === 'PUMP') {
+    closePumpMenu();
+    return;
+  }
+  if (inPumpPadNow && state === 'PLAY' && jerryCans <= 0) {
+    openPumpMenu();
+    return;
+  }
+
+  if (state !== 'PLAY') return;
+  jerryHoldActive = true;
+  jerryHoldProgress = 0;
+}
+
+function endJerryPress(e) {
+  if (e && e.cancelable) e.preventDefault();
+  if (jerryHoldActive) {
+    if (inPumpPadNow && jerryHoldProgress < 0.45 && state === 'PLAY') {
+      jerryHoldActive = false;
+      jerryHoldProgress = 0;
+      jerryHoldFillEl.style.width = '0%';
+      openPumpMenu();
+      return;
+    }
+  }
+  jerryHoldActive = false;
+  jerryHoldProgress = 0;
+  if (jerryHoldFillEl) jerryHoldFillEl.style.width = '0%';
+}
+
+jerryBtnEl.addEventListener('touchstart', startJerryPress, { passive: false });
+jerryBtnEl.addEventListener('touchend', endJerryPress, { passive: false });
+jerryBtnEl.addEventListener('touchcancel', endJerryPress, { passive: false });
+jerryBtnEl.addEventListener('mousedown', startJerryPress);
+jerryBtnEl.addEventListener('mouseup', endJerryPress);
+jerryBtnEl.addEventListener('mouseleave', endJerryPress);
+
+function spawnCrashSparks(cx, cy, count, isExplosion) {
   for (let i = 0; i < count; i++) {
     const ang = Math.random() * Math.PI * 2;
-    const spd = 90 + Math.random() * 340;
+    const spd = isExplosion ? (140 + Math.random() * 520) : (90 + Math.random() * 340);
+    const palette = isExplosion
+      ? ['#ff2200', '#ff8800', '#ffe600', '#ffffff', '#ff0055']
+      : ['#ffe600', '#ff007f', '#00f3ff'];
     crashSparks.push({
       x: cx,
       y: cy,
       vx: Math.cos(ang) * spd,
-      vy: Math.sin(ang) * spd - 90,
-      life: 0.35 + Math.random() * 0.45,
-      maxLife: 0.8,
-      color: i % 3 === 0 ? '#ffe600' : (i % 2 === 0 ? '#ff007f' : '#00f3ff'),
-      size: 2.5 + Math.random() * 3.5
+      vy: Math.sin(ang) * spd - (isExplosion ? 180 : 90),
+      life: (isExplosion ? 0.65 : 0.35) + Math.random() * 0.55,
+      maxLife: isExplosion ? 1.2 : 0.8,
+      color: palette[i % palette.length],
+      size: (isExplosion ? 4.5 : 2.5) + Math.random() * (isExplosion ? 6.5 : 3.5)
     });
+  }
+  if (isExplosion) {
+    explosionRings.push({ x: cx, y: cy, r: 12, maxR: Math.max(W, H) * 0.65, alpha: 1.0, color: '#ff5500' });
+    explosionRings.push({ x: cx, y: cy, r: 6, maxR: Math.max(W, H) * 0.45, alpha: 1.0, color: '#ffe600' });
   }
 }
 
-function finalizeCrashGameOver() {
+function triggerDeathScreen(customTitle, customTag) {
   saveProgress();
   setBanner('', '', '');
+  jerryHoldActive = false;
+  jerryHoldProgress = 0;
+  updateJerryHudVisibility();
   postYtCmd('setVolume', [25]);
   if (bgmGain && audioCtx) bgmGain.gain.setTargetAtTime(0.025, audioCtx.currentTime, 0.05);
   if (osc) osc.frequency.value = 30;
+
+  document.getElementById('overlay-tag').textContent = customTag || "QUEEN'S CYBER HIGHWAY // RUN ENDED";
+  document.getElementById('overlay-title').textContent = customTitle || 'KRIS, GET THE BANANA!';
   document.getElementById('overlay-desc').style.display = 'none';
   document.getElementById('final-stats').style.display = 'block';
   document.getElementById('final-stats').innerHTML = pendingOverStatsHtml;
-  document.getElementById('start-btn').textContent = 'RETRY RUN';
+
+  const startBtn = document.getElementById('start-btn');
+  const cpBtn = document.getElementById('checkpoint-btn');
+  startBtn.textContent = 'RESTART FROM START';
+  cpBtn.style.display = 'inline-block';
+
+  if (savedCheckpoint) {
+    const cpKm = (savedCheckpoint.totalDistUnits / UNITS_PER_KM).toFixed(2);
+    cpBtn.textContent = `RESTART FROM CHECKPOINT (${cpKm} KM)`;
+    cpBtn.disabled = false;
+  } else {
+    cpBtn.textContent = 'RESTART FROM CHECKPOINT (NONE)';
+    cpBtn.disabled = true;
+  }
+
   document.getElementById('overlay').style.display = 'flex';
+  refreshLandscapeLock();
+}
+
+function finalizeCrashGameOver() {
+  triggerDeathScreen(pendingDeathTitle, pendingDeathTag);
 }
 
 let lastScoreStr = '', lastDistStr = '', lastBananaStr = '', lastSpeedStr = '', lastNitroPct = '', lastFuelPct = '', lastAlertText = '';
@@ -1556,6 +1833,13 @@ window.addEventListener('keydown', e => {
   if (k === 'w' || e.key === 'ArrowUp') keys.gas = true;
   if (e.key === ' ' || e.key === 'Shift') keys.nitro = true;
   if (k === 'c') toggleCam();
+  if (k === 'f') {
+    if (state === 'SHOP') closeShop();
+    else if (inShopGreenLaneNow && state === 'PLAY') openShop();
+    else if (state === 'PUMP') closePumpMenu();
+    else if (inPumpPadNow && state === 'PLAY') openPumpMenu();
+    else if (state === 'PLAY' && jerryCans > 0) useOneJerryCan();
+  }
 });
 window.addEventListener('keyup', e => {
   const k = e.key.toLowerCase();
@@ -1595,11 +1879,17 @@ function showPopup(txt, col) {
   }, 1100);
 }
 
-// --- 15 KM PIT STOP SHOP LOGIC ---
+// --- 15 KM PIT STOP SHOP LOGIC (TOGGLABLE IN GREEN LANE) ---
+let pitShopAutoOpenedThisZone = false;
 function openShop() {
+  if (state === 'SHOP') return;
   state = 'SHOP';
+  pitShopAutoOpenedThisZone = true;
   unlockAchievement('first_pit');
   keys.gas = keys.brake = keys.nitro = keys.left = keys.right = false;
+  jerryHoldActive = false;
+  jerryHoldProgress = 0;
+  updateJerryHudVisibility();
   if (osc && audioCtx) osc.frequency.setTargetAtTime(35, audioCtx.currentTime, 0.05);
   if (bgmGain && audioCtx) bgmGain.gain.setTargetAtTime(0.025, audioCtx.currentTime, 0.05);
   postYtCmd('setVolume', [22]);
@@ -1615,6 +1905,70 @@ let fuelDrainFactor = 1.0;
 let nitroThrustBonus = 0;
 let steerBoostFactor = 1.0;
 
+function buyJerryCan() {
+  const cost = getInflatedPrice(5);
+  if (bananasCollected < cost) {
+    playSfx(180, 'sawtooth', 0.2, 0.16);
+    showPopup(`NEED ${cost} BANANAS FOR A JERRY CAN!`, '#ff3355');
+    return;
+  }
+  bananasCollected -= cost;
+  jerryCans += 1;
+  syncBananaPocketRealtime();
+  playSfx(840, 'triangle', 0.2, 0.18);
+  showPopup(`JERRY CAN BOUGHT (-${cost} 🍌)! STACK: ${jerryCans}`, '#ffaa00');
+  syncHud(true);
+  updateShopUI();
+}
+
+function buySaveCheckpoint() {
+  const cost = getInflatedPrice(2);
+  if (bananasCollected < cost) {
+    playSfx(180, 'sawtooth', 0.2, 0.16);
+    showPopup(`NEED ${cost} BANANAS TO SAVE CHECKPOINT!`, '#ff3355');
+    return;
+  }
+  bananasCollected -= cost;
+  syncBananaPocketRealtime();
+
+  savedCheckpoint = {
+    pos: pos,
+    totalDistUnits: totalDistUnits,
+    nextShopKm: nextShopKm,
+    shopServedForKm: shopServedForKm,
+    shopExitRunwayEnd: shopExitRunwayEnd,
+    nextPumpKm: nextPumpKm,
+    pumpServedForKm: pumpServedForKm,
+    playerX: playerX,
+    speed: 0,
+    baseMaxSpeed: baseMaxSpeed,
+    brakeMultiplier: brakeMultiplier,
+    fuelDrainFactor: fuelDrainFactor,
+    nitroThrustBonus: nitroThrustBonus,
+    steerBoostFactor: steerBoostFactor,
+    turboCount: turboCount,
+    brakeCount: brakeCount,
+    shieldCount: shieldCount,
+    nitro: nitro,
+    fuel: fuel,
+    score: score,
+    bananasCollected: bananasCollected,
+    jerryCans: jerryCans,
+    runBananasTotal: runBananasTotal,
+    runNearMisses: runNearMisses,
+    runMaxKmh: runMaxKmh,
+    challengesCompletedRun: challengesCompletedRun,
+    lastRoadmapMilestoneIdx: lastRoadmapMilestoneIdx
+  };
+
+  saveProgress();
+  playSfx(1046, 'triangle', 0.24, 0.2);
+  const cpKm = (totalDistUnits / UNITS_PER_KM).toFixed(2);
+  showPopup(`CHECKPOINT SAVED AT ${cpKm} KM (-${cost} 🍌)!`, '#00ff88');
+  syncHud(true);
+  updateShopUI();
+}
+
 function resetAchievementsInShop() {
   unlockedAchvs = {};
   bestDistKm = 0;
@@ -1627,37 +1981,66 @@ function resetAchievementsInShop() {
 
 function buyShopQuest(id) {
   const def = CHALLENGE_CATALOG.find(c => c.id === id);
-  if (!def || activeChallenge || bananasCollected < def.entryCost) return;
-  bananasCollected -= def.entryCost;
+  if (!def || activeChallenge) return;
+  const cost = getInflatedPrice(def.entryCost);
+  if (bananasCollected < cost) return;
+  bananasCollected -= cost;
   activateChallengeFromDef(def);
   playSfx(740, 'triangle', 0.16, 0.16);
-  showPopup(`BOUGHT QUEST (-${def.entryCost} 🍌) • PRIZE +${def.rewardBananas} 🍌!`, '#ffe600');
+  showPopup(`BOUGHT QUEST (-${cost} 🍌) • PRIZE +${def.rewardBananas} 🍌!`, '#ffe600');
   syncHud(true);
   updateShopUI();
 }
 
+function setShopBtnPrice(btnId, baseCost, extraDisabled) {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  const price = getInflatedPrice(baseCost);
+  btn.textContent = `${price} BANANAS`;
+  btn.disabled = (bananasCollected < price) || !!extraDisabled;
+}
+
 function updateShopUI() {
+  const infl = getInflationMultiplier();
   document.getElementById('shop-bananas').textContent = bananasCollected;
-  document.getElementById('buy-fuel').disabled = bananasCollected < 4 || fuel >= 99;
-  document.getElementById('buy-nos').disabled = bananasCollected < 5 || nitro >= 99;
-  document.getElementById('buy-brakes').disabled = bananasCollected < 5;
-  document.getElementById('buy-turbo').disabled = bananasCollected < 8;
-  document.getElementById('buy-shield').disabled = bananasCollected < 7;
-  document.getElementById('buy-n2o-overclock').disabled = bananasCollected < 9;
-  document.getElementById('buy-bounty-pack').disabled = bananasCollected < 6;
-  document.getElementById('buy-mega-bounty').disabled = bananasCollected < 14;
-  document.getElementById('buy-titan-shield').disabled = bananasCollected < 13;
-  document.getElementById('buy-super-brakes').disabled = bananasCollected < 11;
-  document.getElementById('buy-super-turbo').disabled = bananasCollected < 16;
-  document.getElementById('buy-wire-shield').disabled = bananasCollected < 4;
-  document.getElementById('buy-scout-bounty').disabled = bananasCollected < 3;
-  document.getElementById('buy-mini-nos').disabled = bananasCollected < 2 || nitro >= 100;
-  document.getElementById('buy-dampener').disabled = bananasCollected < 5;
-  document.getElementById('buy-charm').disabled = bananasCollected < 8;
-  document.getElementById('buy-popup-spd').disabled = bananasCollected < 6;
-  document.getElementById('buy-crown').disabled = bananasCollected < 20;
-  document.getElementById('buy-aero-link').disabled = bananasCollected < 5;
-  document.getElementById('buy-cyber-core').disabled = bananasCollected < 10;
+  document.getElementById('shop-cans').textContent = jerryCans;
+  document.getElementById('shop-infl').textContent = infl.toFixed(2) + 'x';
+  document.getElementById('jerry-shop-title').innerHTML = `&#9981; JERRY CAN (+10% FUEL) [OWNED: ${jerryCans}]`;
+
+  const cpTitle = document.getElementById('save-cp-title');
+  const cpSub = document.getElementById('save-cp-sub');
+  if (savedCheckpoint) {
+    const savedKm = (savedCheckpoint.totalDistUnits / UNITS_PER_KM).toFixed(2);
+    cpTitle.textContent = `SAVE CHECKPOINT (SAVED: ${savedKm} KM)`;
+    cpSub.textContent = `Overwrite checkpoint at ${(totalDistUnits / UNITS_PER_KM).toFixed(2)} KM with your current upgrades, cans & stats.`;
+  } else {
+    cpTitle.textContent = 'SAVE CHECKPOINT (NONE SAVED)';
+    cpSub.textContent = 'Save your current KM, upgrades & stats so you can respawn here if you crash!';
+  }
+
+  setShopBtnPrice('buy-save-cp', 2, false);
+  setShopBtnPrice('buy-jerry-can', 5, false);
+  setShopBtnPrice('buy-fuel', 4, fuel >= 99);
+  setShopBtnPrice('buy-nos', 5, nitro >= 99);
+  setShopBtnPrice('buy-brakes', 5, false);
+  setShopBtnPrice('buy-turbo', 8, false);
+  setShopBtnPrice('buy-shield', 7, false);
+  setShopBtnPrice('buy-n2o-overclock', 9, false);
+  setShopBtnPrice('buy-bounty-pack', 6, false);
+  setShopBtnPrice('buy-mega-bounty', 14, false);
+  setShopBtnPrice('buy-titan-shield', 13, false);
+  setShopBtnPrice('buy-super-brakes', 11, false);
+  setShopBtnPrice('buy-super-turbo', 16, false);
+  setShopBtnPrice('buy-wire-shield', 4, false);
+  setShopBtnPrice('buy-scout-bounty', 3, false);
+  setShopBtnPrice('buy-mini-nos', 2, nitro >= 100);
+  setShopBtnPrice('buy-dampener', 5, false);
+  setShopBtnPrice('buy-charm', 8, false);
+  setShopBtnPrice('buy-popup-spd', 6, false);
+  setShopBtnPrice('buy-crown', 20, false);
+  setShopBtnPrice('buy-aero-link', 5, false);
+  setShopBtnPrice('buy-cyber-core', 10, false);
+
   syncBananaPocketRealtime();
   const pPrice = getPocketPrice();
   const pBtn = document.getElementById('buy-pocket');
@@ -1682,8 +2065,9 @@ function updateShopUI() {
   if (qList) {
     qList.innerHTML = CHALLENGE_CATALOG.map(c => {
       const isCur = activeChallenge && activeChallenge.id === c.id;
-      const disabled = isCur || !!activeChallenge || bananasCollected < c.entryCost;
-      const btnText = isCur ? 'ACTIVE' : (activeChallenge ? 'QUEST BUSY' : `BUY (${c.entryCost} 🍌)`);
+      const cost = getInflatedPrice(c.entryCost);
+      const disabled = isCur || !!activeChallenge || bananasCollected < cost;
+      const btnText = isCur ? 'ACTIVE' : (activeChallenge ? 'QUEST BUSY' : `BUY (${cost} 🍌)`);
       return `<div class="shop-item" style="border-color:rgba(255,230,0,0.45);">
         <div><b>${c.name}</b><span>${c.desc}<br><b style="display:inline;color:#00ff88;font-size:11px;">PRIZE: +${c.rewardBananas} 🍌 &amp; +${c.rewardBounty}</b></span></div>
         <button class="buy-btn" style="background:#ffe600;color:#070510;" ${disabled ? 'disabled' : ''} onclick="buyShopQuest('${c.id}')">${btnText}</button>
@@ -1706,17 +2090,18 @@ function buyBananaPocket() {
   updateShopUI();
 }
 
-function buyUpgrade(type, cost) {
+function buyUpgrade(type, baseCost) {
+  const cost = getInflatedPrice(baseCost);
   if (bananasCollected < cost) return;
   bananasCollected -= cost;
   if (type === 'fuel') {
     fuel = 100;
     unlockAchievement('fuel_saver');
-    showPopup('FUEL TANK FULL!', '#00ff88');
+    showPopup(`FUEL TANK FULL (-${cost} 🍌)!`, '#00ff88');
   } else if (type === 'nos') {
     nitro = 100;
     unlockAchievement('n2o_refill');
-    showPopup('N2O TANK REFILLED!', '#ff007f');
+    showPopup(`N2O TANK REFILLED (-${cost} 🍌)!`, '#ff007f');
   } else if (type === 'brakes') {
     brakeMultiplier += 0.35;
     brakeCount++;
@@ -1801,11 +2186,9 @@ function buyUpgrade(type, cost) {
 
 function closeShop() {
   document.getElementById('shop-modal').style.display = 'none';
-  shopServedForKm = nextShopKm;
-  shopExitRunwayEnd = totalDistUnits + EXIT_RUNWAY_KM * UNITS_PER_KM;
-  nextShopKm += SHOP_INTERVAL_KM;
-  invulnTimer = Math.max(invulnTimer, 3.0);
+  invulnTimer = Math.max(invulnTimer, 2.5);
   state = 'PLAY';
+  updateJerryHudVisibility();
   if (bgmGain && audioCtx && !bgmMutedByUser) bgmGain.gain.setTargetAtTime(0.065, audioCtx.currentTime, 0.05);
   if (!bgmMutedByUser && navigator.onLine) {
     postYtCmd('setVolume', [55]);
@@ -1825,19 +2208,31 @@ function startGame() {
   nextShopKm = SHOP_INTERVAL_KM;
   shopServedForKm = 0;
   shopExitRunwayEnd = 0;
+  pitShopAutoOpenedThisZone = false;
+  nextPumpKm = PUMP_INTERVAL_KM;
+  pumpServedForKm = 0;
+  inPumpPadNow = false;
+  inShopGreenLaneNow = false;
   lastRoadmapMilestoneIdx = 0;
+  savedCheckpoint = null;
+  saveProgress();
   playerX = 0;
   speed = 0;
   baseMaxSpeed = 14500;
   brakeMultiplier = 1.0;
   fuelDrainFactor = 1.0;
   nitroThrustBonus = 0;
+  steerBoostFactor = 1.0;
   turboCount = 0;
   brakeCount = 0;
   shieldCount = 0;
   nitro = 100;
   fuel = 100;
   score = 0;
+  lastBountyTier = 1;
+  jerryCans = 0;
+  jerryHoldActive = false;
+  jerryHoldProgress = 0;
   bananasCollected = pocketActive ? pocketStoredBananas : 0;
   runBananasTotal = bananasCollected;
   nearMissStreak = 0;
@@ -1848,18 +2243,109 @@ function startGame() {
   activeChallenge = null;
   brakeTestArmed = false;
   invulnTimer = 5.0;
+
   crashTimer = 0;
   crashRollAngle = 0;
   crashSpinVel = 0;
   crashCamLift = 0;
   crashFlashAlpha = 0;
+  crashIsExplosion = false;
   crashSparks = [];
+  explosionRings = [];
   state = 'PLAY';
   syncChallengeUI();
+  syncHud(true);
+  updateJerryHudVisibility();
   document.getElementById('overlay').style.display = 'none';
+  document.getElementById('checkpoint-btn').style.display = 'none';
   document.getElementById('shop-modal').style.display = 'none';
+  document.getElementById('pump-modal').style.display = 'none';
   document.getElementById('achv-modal').style.display = 'none';
   document.getElementById('quest-modal').style.display = 'none';
+  ensureOnlineBgm();
+}
+
+function restartFromCheckpoint() {
+  if (!savedCheckpoint) {
+    playSfx(180, 'sawtooth', 0.18, 0.16);
+    showPopup('NO CHECKPOINT SAVED YET!', '#ff3355');
+    return;
+  }
+  if (refreshLandscapeLock()) {
+    playSfx(180, 'sawtooth', 0.16, 0.14);
+    return;
+  }
+  initAudio();
+  resetEntities();
+
+  pos = savedCheckpoint.pos || 0;
+  totalDistUnits = savedCheckpoint.totalDistUnits || 0;
+  nextShopKm = savedCheckpoint.nextShopKm || SHOP_INTERVAL_KM;
+  shopServedForKm = savedCheckpoint.shopServedForKm || 0;
+  shopExitRunwayEnd = savedCheckpoint.shopExitRunwayEnd || 0;
+  pitShopAutoOpenedThisZone = false;
+  nextPumpKm = savedCheckpoint.nextPumpKm || (Math.floor((totalDistUnits / UNITS_PER_KM) / PUMP_INTERVAL_KM) + 1) * PUMP_INTERVAL_KM;
+  pumpServedForKm = savedCheckpoint.pumpServedForKm || 0;
+  inPumpPadNow = false;
+  inShopGreenLaneNow = false;
+  playerX = savedCheckpoint.playerX || 0;
+  speed = 0;
+  baseMaxSpeed = savedCheckpoint.baseMaxSpeed || 14500;
+  brakeMultiplier = savedCheckpoint.brakeMultiplier || 1.0;
+  fuelDrainFactor = savedCheckpoint.fuelDrainFactor || 1.0;
+  nitroThrustBonus = savedCheckpoint.nitroThrustBonus || 0;
+  steerBoostFactor = savedCheckpoint.steerBoostFactor || 1.0;
+  turboCount = savedCheckpoint.turboCount || 0;
+  brakeCount = savedCheckpoint.brakeCount || 0;
+  shieldCount = savedCheckpoint.shieldCount || 0;
+  nitro = savedCheckpoint.nitro !== undefined ? savedCheckpoint.nitro : 100;
+  fuel = savedCheckpoint.fuel !== undefined ? savedCheckpoint.fuel : 100;
+  if (fuel <= 1) fuel = 15;
+  score = savedCheckpoint.score || 0;
+  lastBountyTier = getBountyRankInfo(score).tier;
+  jerryCans = savedCheckpoint.jerryCans || 0;
+  jerryHoldActive = false;
+  jerryHoldProgress = 0;
+  bananasCollected = pocketActive ? pocketStoredBananas : (savedCheckpoint.bananasCollected || 0);
+  runBananasTotal = savedCheckpoint.runBananasTotal || bananasCollected;
+  runNearMisses = savedCheckpoint.runNearMisses || 0;
+  runMaxKmh = savedCheckpoint.runMaxKmh || 0;
+  challengesCompletedRun = savedCheckpoint.challengesCompletedRun || 0;
+  lastRoadmapMilestoneIdx = savedCheckpoint.lastRoadmapMilestoneIdx || 0;
+
+  const curKm = totalDistUnits / UNITS_PER_KM;
+  if (Math.abs(curKm - nextShopKm) <= 1.0 && shopServedForKm !== nextShopKm) {
+    shopServedForKm = nextShopKm;
+    shopExitRunwayEnd = totalDistUnits + EXIT_RUNWAY_KM * UNITS_PER_KM;
+    nextShopKm += SHOP_INTERVAL_KM;
+  }
+
+  nearMissStreak = 0;
+  activeChallenge = null;
+  brakeTestArmed = false;
+  invulnTimer = 3.5;
+
+  crashTimer = 0;
+  crashRollAngle = 0;
+  crashSpinVel = 0;
+  crashCamLift = 0;
+  crashFlashAlpha = 0;
+  crashIsExplosion = false;
+  crashSparks = [];
+  explosionRings = [];
+  state = 'PLAY';
+  syncChallengeUI();
+  syncHud(true);
+  updateJerryHudVisibility();
+
+  document.getElementById('overlay').style.display = 'none';
+  document.getElementById('checkpoint-btn').style.display = 'none';
+  document.getElementById('shop-modal').style.display = 'none';
+  document.getElementById('pump-modal').style.display = 'none';
+  document.getElementById('achv-modal').style.display = 'none';
+  document.getElementById('quest-modal').style.display = 'none';
+  playSfx(880, 'triangle', 0.22, 0.2);
+  showPopup(`RESPAWNED AT ${curKm.toFixed(2)} KM CHECKPOINT!`, '#00ff88');
   ensureOnlineBgm();
 }
 
@@ -1870,18 +2356,28 @@ document.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
     startGame();
+  } else if (target.closest('#checkpoint-btn')) {
+    e.preventDefault();
+    e.stopPropagation();
+    restartFromCheckpoint();
   }
 }, true);
 
-
 function syncHud(force) {
   const curKm = totalDistUnits / UNITS_PER_KM;
+  const rankInfo = getBountyRankInfo(score);
   const sStr = String(Math.floor(score));
   const dStr = curKm.toFixed(2) + ' km';
   const bStr = String(bananasCollected);
-  const spdStr = String(Math.floor(speed / 45));
+  const isReversing = speed < -20;
+  const spdStr = isReversing ? ('R ' + Math.floor(Math.abs(speed) / 45)) : String(Math.floor(Math.abs(speed) / 45));
   const nPct = nitro.toFixed(1) + '%';
   const fPct = fuel.toFixed(1) + '%';
+
+  document.getElementById('bounty-tier-label').textContent = `Bounty (${rankInfo.mult.toFixed(2)}x)`;
+  document.getElementById('fuel-eco-label').textContent = `Fuel (${rankInfo.fuelDrainMult.toFixed(2)}x burn)`;
+  document.getElementById('gear-label').textContent = isReversing ? 'REV KM/H' : 'KM/H';
+  document.getElementById('speed').style.color = isReversing ? '#ffaa00' : '#fff';
 
   if (force || sStr !== lastScoreStr) { document.getElementById('score').textContent = lastScoreStr = sStr; }
   if (force || dStr !== lastDistStr) { document.getElementById('dist').textContent = lastDistStr = dStr; }
@@ -1946,11 +2442,19 @@ function loop(now) {
 
   const isNitro = keys.nitro && nitro > 0.5 && !keys.brake && fuel > 0 && state === 'PLAY';
 
+  // 15 KM Pit-Stop Green Lane Zone
   const shopZoneStart = (nextShopKm - 0.8) * UNITS_PER_KM;
   const shopZoneEnd = (nextShopKm + 0.8) * UNITS_PER_KM;
-  const inPitEntryZone = state === 'PLAY' && totalDistUnits >= shopZoneStart && totalDistUnits <= shopZoneEnd && shopServedForKm !== nextShopKm;
-  const inPostShopRunway = state === 'PLAY' && totalDistUnits <= shopExitRunwayEnd;
-  const extraLaneActive = inPitEntryZone || inPostShopRunway;
+  const inPitEntryZone = (state === 'PLAY' || state === 'SHOP') && totalDistUnits >= shopZoneStart && totalDistUnits <= shopZoneEnd;
+  const inPostShopRunway = (state === 'PLAY' || state === 'SHOP') && totalDistUnits <= shopExitRunwayEnd;
+
+  // 5x5 Petrol & N2O Stand Zone (Left shoulder bay every 4.5 KM)
+  const pumpCenterDist = nextPumpKm * UNITS_PER_KM;
+  const pumpBayStart = pumpCenterDist - 700;
+  const pumpBayEnd = pumpCenterDist + 700;
+  const inPumpZone = (state === 'PLAY' || state === 'PUMP') && totalDistUnits >= pumpBayStart && totalDistUnits <= pumpBayEnd;
+  const extraLeftLaneActive = inPumpZone;
+  const extraRightLaneActive = inPitEntryZone || inPostShopRunway;
 
   if (state === 'MENU') {
     pos = (pos + 5200 * dt) % trackLen;
@@ -1961,14 +2465,16 @@ function loop(now) {
     totalDistUnits += speed * dt;
     crashRollAngle += crashSpinVel * dt;
     crashSpinVel *= Math.pow(0.22, dt);
-    crashCamLift = Math.sin(Math.min(1, (1.25 - Math.max(0, crashTimer)) / 0.55) * Math.PI) * 34;
-    crashFlashAlpha = Math.max(0, crashFlashAlpha - dt * 2.4);
+    crashCamLift = Math.sin(Math.min(1, (1.4 - Math.max(0, crashTimer)) / 0.55) * Math.PI) * (crashIsExplosion ? 52 : 34);
+    crashFlashAlpha = Math.max(0, crashFlashAlpha - dt * (crashIsExplosion ? 1.5 : 2.4));
     shake = Math.max(0, shake - 18 * dt);
-    if (Math.random() < 0.75 && speed > 400) {
-      spawnCrashSparks(W * 0.5 + (Math.random() - 0.5) * 90, H * 0.76, 4);
+    if (crashIsExplosion && Math.random() < 0.9) {
+      spawnCrashSparks(W * 0.5 + (Math.random() - 0.5) * 140, H * 0.72 + (Math.random() - 0.5) * 60, 8, true);
+    } else if (Math.random() < 0.75 && speed > 400) {
+      spawnCrashSparks(W * 0.5 + (Math.random() - 0.5) * 90, H * 0.76, 4, false);
     }
     if (osc && audioCtx) {
-      osc.frequency.setTargetAtTime(28 + (speed / baseMaxSpeed) * 40, audioCtx.currentTime, 0.05);
+      osc.frequency.setTargetAtTime(28 + (Math.abs(speed) / baseMaxSpeed) * 40, audioCtx.currentTime, 0.05);
     }
     syncHud(false);
     if (crashTimer <= 0) {
@@ -1976,6 +2482,51 @@ function loop(now) {
       finalizeCrashGameOver();
     }
   } else if (state === 'PLAY') {
+    // Bounty increases automatically by +10 per second!
+    score += 10 * dt;
+
+    // Higher Bounty = Less Fuel Efficiency (fuelDrainMult grows with bounty)
+    const rankInfo = getBountyRankInfo(score);
+    if (rankInfo.tier > lastBountyTier) {
+      lastBountyTier = rankInfo.tier;
+      playSfx(960, 'triangle', 0.25, 0.2);
+      showPopup(`BOUNTY RANK UP! ${rankInfo.name} (${rankInfo.fuelDrainMult.toFixed(2)}x FUEL BURN)!`, '#ffe600');
+    }
+    const effectiveMaxSpeed = baseMaxSpeed + rankInfo.speedBonus;
+
+    // Long-press Jerry Can handler
+    if (jerryHoldActive && jerryCans > 0) {
+      jerryHoldProgress += dt / 0.65;
+      if (jerryHoldFillEl) jerryHoldFillEl.style.width = Math.min(100, jerryHoldProgress * 100) + '%';
+      if (jerryHoldProgress >= 1) {
+        jerryHoldActive = false;
+        jerryHoldProgress = 0;
+        if (jerryHoldFillEl) jerryHoldFillEl.style.width = '0%';
+        useOneJerryCan();
+      }
+    }
+
+    // Check if standing in the 5x5 Petrol & N2O Stand bay
+    const wasInPump = inPumpPadNow;
+    inPumpPadNow = inPumpZone && playerX <= -0.92 && Math.abs(speed) < 650;
+    if (inPumpPadNow !== wasInPump) {
+      updateJerryHudVisibility();
+    }
+
+    // Check if standing in the Green Pit-Stop Lane (Shop menu togglable via top-right button!)
+    const wasInShopGreen = inShopGreenLaneNow;
+    inShopGreenLaneNow = inPitEntryZone && playerX > 0.92 && Math.abs(speed) < 350;
+    if (inShopGreenLaneNow !== wasInShopGreen) {
+      updateJerryHudVisibility();
+    }
+
+    // Advance missed Petrol Stand
+    if (totalDistUnits > pumpBayEnd) {
+      nextPumpKm += PUMP_INTERVAL_KM;
+      inPumpPadNow = false;
+      updateJerryHudVisibility();
+    }
+
     // Timed challenge countdown
     if (activeChallenge && activeChallenge.timed) {
       activeChallenge.timeLeft -= dt;
@@ -1987,52 +2538,77 @@ function loop(now) {
       }
     }
 
-    if (totalDistUnits > shopZoneEnd && shopServedForKm !== nextShopKm) {
-      showPopup(`MISSED ${nextShopKm} KM PIT SHOP! NEXT AT ${nextShopKm + SHOP_INTERVAL_KM} KM`, '#ffaa00');
+    if (totalDistUnits > shopZoneEnd) {
+      if (!pitShopAutoOpenedThisZone) {
+        showPopup(`MISSED ${nextShopKm} KM PIT SHOP! NEXT AT ${nextShopKm + SHOP_INTERVAL_KM} KM`, '#ffaa00');
+      } else {
+        shopExitRunwayEnd = totalDistUnits + EXIT_RUNWAY_KM * UNITS_PER_KM;
+      }
+      pitShopAutoOpenedThisZone = false;
+      inShopGreenLaneNow = false;
       nextShopKm += SHOP_INTERVAL_KM;
+      updateJerryHudVisibility();
     }
 
-    if (invulnTimer > 0) {
+    if (inShopGreenLaneNow) {
+      setBanner('GREEN PIT LANE! TAP TOP-RIGHT BUTTON TO TOGGLE SHOP MENU!', '#00ff88', '#00ff88');
+    } else if (inPumpPadNow) {
+      setBanner('5x5 PETROL STAND! TAP TOP-RIGHT BUTTON FOR PETROL & N2O MENU!', '#ffaa00', '#ffaa00');
+    } else if (invulnTimer > 0) {
       invulnTimer = Math.max(0, invulnTimer - dt);
       setBanner('SHIELD ACTIVE: ' + invulnTimer.toFixed(1) + 's', '#00f3ff', '#00f3ff');
     } else if (inPitEntryZone) {
-      setBanner(`PULL INTO RIGHT PIT LANE & STOP FOR ${nextShopKm} KM SHOP!`, '#00ff88', '#00ff88');
+      setBanner(`PULL INTO GREEN RIGHT LANE & STOP FOR ${nextShopKm} KM SHOP!`, '#00ff88', '#00ff88');
+    } else if (inPumpZone) {
+      setBanner(`5x5 PETROL & N2O STAND ON LEFT! PULL IN & STOP!`, '#ffaa00', '#ffaa00');
     } else if (inPostShopRunway && playerX > 0.9) {
       setBanner('PIT EXIT LANE — STEER LEFT TO MERGE BACK ONTO HIGHWAY', '#00f3ff', '#00f3ff');
+    } else if (fuel <= 0) {
+      setBanner(jerryCans > 0 ? `OUT OF FUEL! HOLD TOP-RIGHT CAN (${jerryCans}) FOR +10%!` : 'OUT OF FUEL!', '#ff3300', '#ff5533');
     } else if (fuel < 22) {
-      setBanner(fuel <= 0 ? 'OUT OF FUEL! COASTING...' : 'LOW FUEL! STOP AT 15 KM PIT SHOP!', '#ff3300', '#ff5533');
+      setBanner(jerryCans > 0 ? `LOW FUEL! HOLD CAN (${jerryCans}) OR HIT PETROL STAND!` : 'LOW FUEL! PULL INTO 5x5 PETROL STAND!', '#ff3300', '#ff5533');
     } else {
       setBanner('', '', '');
     }
 
-    const targetTop = isNitro ? baseMaxSpeed * (1.42 + nitroThrustBonus) : baseMaxSpeed;
+    // --- THROTTLE, BRAKE, AND REVERSE WHEN STOPPED ---
+    const targetTop = isNitro ? effectiveMaxSpeed * (1.42 + nitroThrustBonus) : effectiveMaxSpeed;
     const accel = isNitro ? 13000 : 7200;
-
-    // --- BASE BRAKING POWER (17000) + BRAKES UPGRADES ---
     const brakeForce = 17000 * brakeMultiplier;
+    const maxReverseSpeed = -3800;
 
     if (keys.brake) {
-      speed -= brakeForce * dt;
+      if (speed > 60) {
+        speed = Math.max(0, speed - brakeForce * dt);
+      } else if (fuel > 0) {
+        speed = Math.max(maxReverseSpeed, speed - 4800 * dt);
+      } else {
+        speed = 0;
+      }
     } else if ((keys.gas || isNitro) && fuel > 0) {
-      if (speed < targetTop) speed += accel * dt;
-      else speed -= 5000 * dt;
+      if (speed < 0) {
+        speed += 11000 * dt;
+      } else if (speed < targetTop) {
+        speed += accel * dt;
+      } else {
+        speed -= 5000 * dt;
+      }
     } else {
-      speed -= 4200 * dt;
+      if (speed > 0) speed = Math.max(0, speed - 4200 * dt);
+      else if (speed < 0) speed = Math.min(0, speed + 4500 * dt);
     }
-    speed = Math.max(0, speed);
 
-    const currentKmh = Math.floor(speed / 45);
-    if (currentKmh > runMaxKmh) runMaxKmh = currentKmh;
-    if (currentKmh >= 340) unlockAchievement('speed_220');
-    if (currentKmh >= 410) unlockAchievement('speed_320');
-    if (currentKmh >= 475) unlockAchievement('speed_380');
+    const currentKmh = Math.floor(Math.abs(speed) / 45);
+    if (speed > 0 && currentKmh > runMaxKmh) runMaxKmh = currentKmh;
+    if (speed > 0 && currentKmh >= 340) unlockAchievement('speed_220');
+    if (speed > 0 && currentKmh >= 410) unlockAchievement('speed_320');
+    if (speed > 0 && currentKmh >= 475) unlockAchievement('speed_380');
 
-    // Exciting Challenge Checks: High Speed Cruise & Ceramic Brake Test
     if (activeChallenge) {
-      if (activeChallenge.type === 'highspeed_time' && currentKmh >= 360) {
+      if (activeChallenge.type === 'highspeed_time' && speed > 0 && currentKmh >= 360) {
         advanceChallenge('highspeed_time', dt, false);
       } else if (activeChallenge.type === 'brake_test') {
-        if (!brakeTestArmed && currentKmh >= 345) {
+        if (!brakeTestArmed && speed > 0 && currentKmh >= 345) {
           brakeTestArmed = true;
           showPopup('345+ KM/H REACHED! BRAKE BELOW 50!', '#ffe600');
           syncChallengeUI();
@@ -2042,8 +2618,25 @@ function loop(now) {
       }
     }
 
-    if (speed > 200) {
-      fuel = Math.max(0, fuel - (0.65 + (speed / baseMaxSpeed) * 0.75) * fuelDrainFactor * dt);
+    if (Math.abs(speed) > 150) {
+      fuel = Math.max(0, fuel - (0.65 + (Math.abs(speed) / effectiveMaxSpeed) * 0.75) * fuelDrainFactor * rankInfo.fuelDrainMult * dt);
+    }
+
+    if (fuel <= 0) {
+      fuel = 0;
+      if (jerryCans <= 0) {
+        const curKm = totalDistUnits / UNITS_PER_KM;
+        playSfx(120, 'sawtooth', 0.55, 0.28);
+        state = 'OVER';
+        pendingOverStatsHtml =
+          `<div style="font-size:17px; color:#ff3355; font-weight:900; margin-bottom:4px;">OUT OF PETROL &amp; NO JERRY CANS!</div>` +
+          `BOUNTY: <b>${Math.floor(score)}</b> (${rankInfo.name})<br>` +
+          `DIST: <b>${curKm.toFixed(2)} KM</b> (BEST: <b>${bestDistKm.toFixed(2)} KM</b>) &bull; BANANAS: <b>${runBananasTotal}</b>`;
+        triggerDeathScreen('YOU LOSE', 'OUT OF FUEL // EMPTY TANK');
+        return;
+      } else {
+        updateJerryHudVisibility();
+      }
     }
 
     if (isNitro) {
@@ -2056,7 +2649,8 @@ function loop(now) {
 
     const stepDist = speed * dt;
     pos = (pos + stepDist) % trackLen;
-    totalDistUnits += stepDist;
+    if (pos < 0) pos += trackLen;
+    totalDistUnits = Math.max(0, totalDistUnits + stepDist);
     const curKm = totalDistUnits / UNITS_PER_KM;
     if (curKm > bestDistKm) bestDistKm = curKm;
     if (curKm >= 15) unlockAchievement('dist_5km');
@@ -2065,41 +2659,45 @@ function loop(now) {
     if (curKm >= 80) unlockAchievement('dist_45km');
     if (score >= 60000) unlockAchievement('bounty_15k');
     if (score >= 120000) unlockAchievement('bounty_30k');
-    advanceChallenge('dist', stepDist / UNITS_PER_KM, false);
+    if (stepDist > 0) advanceChallenge('dist', stepDist / UNITS_PER_KM, false);
 
-    // Check Roadmap Milestone Arrival
     if (lastRoadmapMilestoneIdx + 1 < ROADMAP_MILESTONES.length) {
       const nextM = ROADMAP_MILESTONES[lastRoadmapMilestoneIdx + 1];
       if (curKm >= nextM.km) {
         lastRoadmapMilestoneIdx++;
-        score += 300;
+        score += 300 * rankInfo.mult;
         playSfx(820, 'triangle', 0.22, 0.18);
-        showPopup(`ROADMAP MILESTONE (${nextM.km} KM): ${nextM.title}! +300`, '#00f3ff');
+        showPopup(`ROADMAP MILESTONE (${nextM.km} KM): ${nextM.title}! +${Math.floor(300 * rankInfo.mult)}`, '#00f3ff');
       }
     }
 
-    const speedRatio = speed / baseMaxSpeed;
-    const steerForce = 2.35 * steerBoostFactor * dt * Math.min(1.15, speedRatio * 1.35);
-    if (keys.left && speed > 120) { playerX -= steerForce; steerTilt = Math.max(-1, steerTilt - 8 * dt); }
-    else if (keys.right && speed > 120) { playerX += steerForce; steerTilt = Math.min(1, steerTilt + 8 * dt); }
+    const absSpeedRatio = Math.abs(speed) / effectiveMaxSpeed;
+    const steerDir = speed >= 0 ? 1 : -1;
+    const steerForce = 2.35 * steerBoostFactor * dt * Math.min(1.15, absSpeedRatio * 1.35);
+    if (keys.left && Math.abs(speed) > 100) { playerX -= steerForce * steerDir; steerTilt = Math.max(-1, steerTilt - 8 * dt); }
+    else if (keys.right && Math.abs(speed) > 100) { playerX += steerForce * steerDir; steerTilt = Math.min(1, steerTilt + 8 * dt); }
     else { steerTilt *= 0.85; }
 
-    const maxRightX = extraLaneActive ? 1.65 : 1.05;
-    if ((playerX < -1.05 || playerX > maxRightX) && speed > 500) {
-      speed -= 9500 * dt;
+    const minLeftX = extraLeftLaneActive ? -1.68 : -1.05;
+    const maxRightX = extraRightLaneActive ? 1.65 : 1.05;
+    if ((playerX < minLeftX || playerX > maxRightX) && Math.abs(speed) > 500) {
+      if (speed > 0) speed -= 9500 * dt;
+      else speed += 4000 * dt;
       shake = 4;
     }
-    playerX = Math.max(-1.65, Math.min(1.75, playerX));
+    playerX = Math.max(-1.72, Math.min(1.75, playerX));
 
-    if (inPitEntryZone && playerX > 0.92 && speed < 350) {
+    if (inShopGreenLaneNow && !pitShopAutoOpenedThisZone) {
       openShop();
     }
 
-    score += (stepDist / 1000) * 1.4 * (isNitro ? 1.5 : 1);
+    if (stepDist > 0) {
+      score += (stepDist / 1000) * 1.4 * rankInfo.mult * (isNitro ? 1.5 : 1);
+    }
     if (score >= 25000) unlockAchievement('bounty_5k');
 
     if (osc && audioCtx) {
-      osc.frequency.setTargetAtTime(42 + (speed / baseMaxSpeed) * 125 + (isNitro ? 38 : 0), audioCtx.currentTime, 0.05);
+      osc.frequency.setTargetAtTime(42 + (Math.abs(speed) / effectiveMaxSpeed) * 125 + (isNitro ? 38 : 0), audioCtx.currentTime, 0.05);
     }
 
     const camRefHeight = camMode === 'FIRST' ? 620 : 1280;
@@ -2116,13 +2714,14 @@ function loop(now) {
         bananasCollected += 1;
         runBananasTotal += 1;
         syncBananaPocketRealtime();
-        score += 100;
+        const bGain = Math.floor(100 * rankInfo.mult);
+        score += bGain;
         playSfx(940, 'sine', 0.16, 0.16);
-        showPopup('POTASSIUM! (+100 BOUNTY)', '#ffe600');
+        showPopup(`POTASSIUM! (+${bGain} BOUNTY)`, '#ffe600');
         if (runBananasTotal >= 25) unlockAchievement('first_banana');
         if (runBananasTotal >= 60) unlockAchievement('banana_hoarder');
-    if (runBananasTotal >= 110) unlockAchievement('banana_30');
-    if (runBananasTotal >= 180) unlockAchievement('banana_50');
+        if (runBananasTotal >= 110) unlockAchievement('banana_30');
+        if (runBananasTotal >= 180) unlockAchievement('banana_50');
         advanceChallenge('bananas_timed', 1, false);
       } else if (dz < -2000 && bn.collected) {
         bn.collected = false;
@@ -2150,31 +2749,33 @@ function loop(now) {
           playSfx(135, 'sawtooth', 0.55, 0.32);
           playSfx(72, 'square', 0.38, 0.22);
           state = 'CRASHING';
+          crashIsExplosion = false;
           crashTimer = 1.25;
           crashRollAngle = 0;
-          crashSpinVel = (playerX >= c.x ? 1 : -1) * (5.5 + Math.min(4.5, speed / 4000));
+          crashSpinVel = (playerX >= c.x ? 1 : -1) * (5.5 + Math.min(4.5, Math.abs(speed) / 4000));
           crashCamLift = 0;
           crashFlashAlpha = 0.85;
           shake = 14;
-          speed = speed * 0.42;
+          speed = Math.max(0, speed * 0.42);
           keys.gas = keys.brake = keys.nitro = keys.left = keys.right = false;
-          spawnCrashSparks(W * 0.5, H * 0.78, 36);
+          spawnCrashSparks(W * 0.5, H * 0.78, 36, false);
           showPopup('WIPEOUT! CRASHED INTO TRAFFIC!', '#ff0055');
+          pendingDeathTitle = 'WIPEOUT! CRASHED!';
+          pendingDeathTag = "QUEEN'S CYBER HIGHWAY // CRASH REPORT";
           pendingOverStatsHtml =
-            `BOUNTY: <b>${Math.floor(score)}</b> &bull; TOP: <b>${runMaxKmh} KM/H</b><br>` +
-            `DIST: <b>${curKm.toFixed(2)} KM</b> (BEST: <b>${bestDistKm.toFixed(2)} KM</b>)<br>` +
-            `BANANAS: <b>${runBananasTotal}</b> &bull; QUESTS: <b>${challengesCompletedRun}</b>`;
+            `BOUNTY: <b>${Math.floor(score)}</b> (${rankInfo.name}) &bull; TOP: <b>${runMaxKmh} KM/H</b><br>` +
+            `DIST: <b>${curKm.toFixed(2)} KM</b> (BEST: <b>${bestDistKm.toFixed(2)} KM</b>) &bull; BANANAS: <b>${runBananasTotal}</b>`;
         }
       } else if (dz < -40 && dz > -320 && !c.passed && speed > 4000) {
         const dx = Math.abs(playerX - c.x);
         if (dx < 0.49) {
           c.passed = true;
           nearMissStreak++;
-          const streakBonus = 50 * Math.min(4, nearMissStreak);
+          const streakBonus = Math.floor(50 * Math.min(4, nearMissStreak) * rankInfo.mult);
           score += streakBonus;
           runNearMisses++;
           playSfx(520, 'triangle', 0.18, 0.14);
-          showPopup(nearMissStreak > 1 ? `NEAR MISS x${nearMissStreak} +${streakBonus}!` : 'NEAR MISS +50!', '#00f3ff');
+          showPopup(nearMissStreak > 1 ? `NEAR MISS x${nearMissStreak} +${streakBonus}!` : `NEAR MISS +${streakBonus}!`, '#00f3ff');
           if (runNearMisses >= 25) unlockAchievement('near_miss_5');
           if (runNearMisses >= 55) unlockAchievement('near_miss_15');
           if (runNearMisses >= 100) unlockAchievement('near_miss_30');
@@ -2225,7 +2826,6 @@ function loop(now) {
   ctx.fillStyle = '#09071a';
   ctx.fillRect(0, horizonY, W, H - horizonY);
 
-  // Static distant Cyber City skyline buildings along the background horizon
   const bldgCount = Math.ceil(W / 38) + 2;
   for (let b = 0; b < bldgCount; b++) {
     const idx = b;
@@ -2240,7 +2840,6 @@ function loop(now) {
     ctx.lineWidth = 1;
     ctx.strokeRect(bx, by, bw, bh);
 
-    // Tiny distant lit cyber windows
     ctx.fillStyle = (idx % 3 === 0) ? '#ffe600' : '#00f3ff';
     for (let wy = by + 5; wy < horizonY - 5; wy += 7) {
       ctx.fillRect(bx + 4, wy, 3, 3);
@@ -2248,7 +2847,7 @@ function loop(now) {
     }
   }
 
-  const speedRatio = Math.min(1.4, speed / baseMaxSpeed);
+  const speedRatio = Math.min(1.4, Math.abs(speed) / baseMaxSpeed);
   const baseDepth = isFirst ? 0.92 : 0.96;
   const baseCamH = isFirst ? 620 : 1280;
   const dynDepth = baseDepth - speedRatio * (isFirst ? 0.10 : 0.08);
@@ -2283,13 +2882,29 @@ function loop(now) {
 
     const dark = seg.color === 'dark';
     const segWorldDist = totalDistUnits + n * SEG_LEN;
-    const isPitSlice = state === 'PLAY' && (
-      (segWorldDist >= shopZoneStart && segWorldDist <= shopZoneEnd && shopServedForKm !== nextShopKm) ||
+    const isPitSlice = (state === 'PLAY' || state === 'SHOP') && (
+      (segWorldDist >= shopZoneStart && segWorldDist <= shopZoneEnd) ||
       (segWorldDist <= shopExitRunwayEnd)
+    );
+    const isPumpSlice = (state === 'PLAY' || state === 'PUMP') && (
+      segWorldDist >= pumpBayStart && segWorldDist <= pumpBayEnd
     );
 
     ctx.fillStyle = dark ? '#0b0820' : '#110c2e';
     ctx.fillRect(0, y2, W, y1 - y2);
+
+    if (isPumpSlice) {
+      drawPoly(x1 - w1 * 1.78, y1, x1 - w1, y1, x2 - w2, y2, x2 - w2 * 1.78, y2, dark ? '#2a220e' : '#3a2f14');
+      drawPoly(x1 - w1 * 1.82, y1, x1 - w1 * 1.74, y1, x2 - w2 * 1.74, y2, x2 - w2 * 1.82, y2, '#ffaa00');
+      const gridCol = 'rgba(255, 170, 0, 0.35)';
+      for (let g = 1; g <= 4; g++) {
+        const gf = 1 + (g / 5) * 0.78;
+        drawPoly(x1 - w1 * gf - 2, y1, x1 - w1 * gf + 2, y1, x2 - w2 * gf + 2, y2, x2 - w2 * gf - 2, y2, gridCol);
+      }
+      if (!dark) {
+        drawPoly(x1 - w1 * 1.78, y1, x1 - w1, y1, x2 - w2, y2, x2 - w2 * 1.78, y2, 'rgba(255, 230, 0, 0.14)');
+      }
+    }
 
     if (isPitSlice) {
       drawPoly(x1 + w1, y1, x1 + w1 * 1.75, y1, x2 + w2 * 1.75, y2, x2 + w2, y2, dark ? '#0c2e22' : '#124231');
@@ -2311,9 +2926,15 @@ function loop(now) {
   const maxDrawZ = DRAW_DIST * SEG_LEN;
 
   const distToShopCenter = (nextShopKm * UNITS_PER_KM) - totalDistUnits;
-  if (distToShopCenter > 80 && distToShopCenter < maxDrawZ && shopServedForKm !== nextShopKm && rCount < MAX_RENDERABLES) {
+  if (distToShopCenter > 80 && distToShopCenter < maxDrawZ && rCount < MAX_RENDERABLES) {
     const item = renderables[rCount++];
     item.type = 'shop'; item.relZ = distToShopCenter; item.worldX = 1.38 * ROAD_WIDTH; item.worldY = 0;
+  }
+
+  const distToPumpCenter = pumpCenterDist - totalDistUnits;
+  if (distToPumpCenter > 80 && distToPumpCenter < maxDrawZ && rCount < MAX_RENDERABLES) {
+    const item = renderables[rCount++];
+    item.type = 'pump'; item.relZ = distToPumpCenter; item.worldX = -1.39 * ROAD_WIDTH; item.worldY = 0;
   }
 
   for (let i = 0; i < bananaList.length && rCount < MAX_RENDERABLES; i++) {
@@ -2381,7 +3002,37 @@ function loop(now) {
         ctx.textAlign = 'center';
         ctx.fillText(`PIT SHOP ${nextShopKm}KM`, sx, sy - boxH * 1.02);
         ctx.fillStyle = '#ffe600';
-        ctx.fillText('STOP HERE', sx, sy - boxH * 0.45);
+        ctx.fillText('TOGGLE SHOP', sx, sy - boxH * 0.45);
+      }
+    } else if (item.type === 'pump') {
+      const pw = sw * 0.24;
+      const ph = sw * 0.44;
+      ctx.fillStyle = '#221406';
+      ctx.fillRect(sx - sw * 0.36, sy - ph * 1.25, sw * 0.72, ph * 0.16);
+      ctx.strokeStyle = '#ffaa00';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sx - sw * 0.36, sy - ph * 1.25, sw * 0.72, ph * 0.16);
+
+      ctx.fillStyle = '#ff6600';
+      ctx.fillRect(sx - pw * 0.5, sy - ph, pw, ph);
+      ctx.strokeStyle = '#ffe600';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sx - pw * 0.5, sy - ph, pw, ph);
+
+      ctx.fillStyle = '#081822';
+      ctx.fillRect(sx - pw * 0.34, sy - ph * 0.84, pw * 0.68, ph * 0.28);
+
+      ctx.strokeStyle = '#00ff88';
+      ctx.lineWidth = Math.max(1.5, pw * 0.12);
+      ctx.beginPath();
+      ctx.arc(sx + pw * 0.52, sy - ph * 0.48, pw * 0.22, -Math.PI * 0.5, Math.PI * 0.5);
+      ctx.stroke();
+
+      if (sw > 34) {
+        ctx.fillStyle = '#ffe600';
+        ctx.font = `900 ${Math.max(8, Math.floor(sw * 0.08))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('FUEL & N2O 5x5', sx, sy - ph * 1.32);
       }
     } else if (item.type === 'banana') {
       const br = Math.max(5, sw * 0.13);
@@ -2398,79 +3049,7 @@ function loop(now) {
       ctx.fillStyle = '#ff1133';
       ctx.fillRect(sx - cw * 0.44, sy - ch * 0.34, cw * 0.22, ch * 0.16);
       ctx.fillRect(sx + cw * 0.22, sy - ch * 0.34, cw * 0.22, ch * 0.16);
-    } else if (item.type === 'building') {
-      // Sleek Deltarune Ch2 Cyber City spire with stepped crown, neon billboard & lit windows
-      const bw = sw * 0.54;
-      const bh = sw * 1.12 * (item.scaleH || 1);
-      const topW = bw * 0.72;
-
-      // Ground neon underglow shadow
-      ctx.fillStyle = 'rgba(0, 243, 255, 0.18)';
-      ctx.beginPath();
-      ctx.ellipse(sx, sy, bw * 0.62, Math.max(2, sw * 0.05), 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Tapered cyber tower body
-      ctx.fillStyle = '#0e0924';
-      ctx.beginPath();
-      ctx.moveTo(sx - bw * 0.5, sy);
-      ctx.lineTo(sx - topW * 0.5, sy - bh * 0.82);
-      ctx.lineTo(sx + topW * 0.5, sy - bh * 0.82);
-      ctx.lineTo(sx + bw * 0.5, sy);
-      ctx.closePath();
-      ctx.fill();
-
-      // Stepped cyber penthouse / crown
-      ctx.fillStyle = '#1b1042';
-      ctx.fillRect(sx - topW * 0.34, sy - bh * 0.94, topW * 0.68, bh * 0.12);
-
-      // Spire antenna
-      ctx.strokeStyle = '#ffe600';
-      ctx.lineWidth = Math.max(1.2, sw * 0.012);
-      ctx.beginPath();
-      ctx.moveTo(sx, sy - bh * 0.94);
-      ctx.lineTo(sx, sy - bh * 1.12);
-      ctx.stroke();
-
-      // Neon edge trim
-      ctx.strokeStyle = item.color || '#00f3ff';
-      ctx.lineWidth = Math.max(1.4, sw * 0.016);
-      ctx.strokeRect(sx - topW * 0.34, sy - bh * 0.94, topW * 0.68, bh * 0.12);
-      ctx.beginPath();
-      ctx.moveTo(sx - bw * 0.5, sy);
-      ctx.lineTo(sx - topW * 0.5, sy - bh * 0.82);
-      ctx.lineTo(sx + topW * 0.5, sy - bh * 0.82);
-      ctx.lineTo(sx + bw * 0.5, sy);
-      ctx.stroke();
-
-      // Cyber billboard sign on facade
-      ctx.fillStyle = '#ff007f';
-      ctx.fillRect(sx - topW * 0.42, sy - bh * 0.78, topW * 0.84, bh * 0.10);
-      if (bh > 22) {
-        ctx.fillStyle = '#ffe600';
-        ctx.font = `900 ${Math.max(7, Math.floor(bw * 0.14))}px sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.fillText('CYBER', sx, sy - bh * 0.705);
-      }
-
-      // Window grid with warm/cyan cyber lights
-      if (bh > 16) {
-        const rows = 5;
-        for (let r = 0; r < rows; r++) {
-          const t = r / rows;
-          const rowW = bw * (0.34 - t * 0.06);
-          const wy = sy - bh * (0.14 + t * 0.11);
-          const wh = Math.max(2, bh * 0.055);
-          ctx.fillStyle = (r % 2 === 0) ? '#00f3ff' : '#ff66b2';
-          ctx.fillRect(sx - rowW, wy, rowW * 0.38, wh);
-          ctx.fillStyle = (r % 3 === 0) ? '#ffe600' : '#00ff88';
-          ctx.fillRect(sx - rowW * 0.19, wy, rowW * 0.38, wh);
-          ctx.fillStyle = '#00f3ff';
-          ctx.fillRect(sx + rowW * 0.28, wy, rowW * 0.38, wh);
-        }
-      }
     } else if (item.type === 'plant') {
-      // Deltarune Ch2 Cyber World neon data-plant / pixel-fern stem + glowing bulb
       const pw = sw * 0.22;
       const ph = sw * 0.42 * (item.scaleH || 1);
       ctx.strokeStyle = '#00ff88';
@@ -2479,7 +3058,6 @@ function loop(now) {
       ctx.moveTo(sx, sy);
       ctx.lineTo(sx, sy - ph);
       ctx.stroke();
-      // Side neon leaves
       ctx.fillStyle = '#00f3ff';
       ctx.beginPath();
       ctx.moveTo(sx, sy - ph * 0.45);
@@ -2493,7 +3071,6 @@ function loop(now) {
       ctx.lineTo(sx, sy - ph * 0.52);
       ctx.closePath();
       ctx.fill();
-      // Glowing data-fruit / blossom on top
       ctx.fillStyle = item.color || '#ff007f';
       ctx.beginPath();
       ctx.arc(sx, sy - ph - pw * 0.22, Math.max(3, pw * 0.34), 0, Math.PI * 2);
@@ -2573,6 +3150,12 @@ function loop(now) {
     ctx.fillStyle = '#0a0d18';
     ctx.fillRect(-hoodW * 0.54, -8, hoodW * 1.08, 8);
 
+    if (speed < -20) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.fillRect(-hoodW * 0.46, -10, hoodW * 0.14, 7);
+      ctx.fillRect(hoodW * 0.32, -10, hoodW * 0.14, 7);
+    }
+
     if (isNitro) {
       const flicker = 0.75 + Math.random() * 0.45;
       const flameLen = hoodH * 0.36 * flicker;
@@ -2628,10 +3211,10 @@ function loop(now) {
     ctx.lineTo(W * 0.53, H * 0.80);
     ctx.stroke();
 
-    const rpmFill = Math.min(1, speed / (baseMaxSpeed * 1.35));
+    const rpmFill = Math.min(1, Math.abs(speed) / (baseMaxSpeed * 1.35));
     ctx.fillStyle = 'rgba(8, 12, 26, 0.88)';
     ctx.fillRect(W * 0.26, H * 0.84, W * 0.48, 18);
-    ctx.fillStyle = isNitro ? '#ff007f' : '#00f3ff';
+    ctx.fillStyle = speed < -20 ? '#ffaa00' : (isNitro ? '#ff007f' : '#00f3ff');
     ctx.fillRect(W * 0.27, H * 0.86, W * 0.46 * rpmFill, 10);
 
     const vig = ctx.createRadialGradient(halfW, halfH, Math.min(W, H) * 0.38, halfW, halfH, Math.max(W, H) * 0.72);
@@ -2639,6 +3222,27 @@ function loop(now) {
     vig.addColorStop(1, 'rgba(4, 2, 12, 0.55)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, W, H);
+  }
+
+  // Render Expanding Explosion Shockwave Rings
+  if (explosionRings.length > 0) {
+    for (let i = explosionRings.length - 1; i >= 0; i--) {
+      const rg = explosionRings[i];
+      rg.r += (rg.maxR - rg.r) * 7.5 * dt;
+      rg.alpha -= 1.35 * dt;
+      if (rg.alpha <= 0) {
+        explosionRings.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, rg.alpha);
+      ctx.strokeStyle = rg.color;
+      ctx.lineWidth = 10 * rg.alpha;
+      ctx.beginPath();
+      ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   if (crashSparks.length > 0) {
@@ -2660,13 +3264,15 @@ function loop(now) {
   }
 
   if (crashFlashAlpha > 0) {
-    ctx.fillStyle = `rgba(255, 240, 250, ${crashFlashAlpha * 0.55})`;
+    ctx.fillStyle = crashIsExplosion
+      ? `rgba(255, 110, 20, ${crashFlashAlpha * 0.72})`
+      : `rgba(255, 240, 250, ${crashFlashAlpha * 0.55})`;
     ctx.fillRect(0, 0, W, H);
   }
 
   ctx.restore();
   refreshLandscapeLock();
-requestAnimationFrame(loop);
+  requestAnimationFrame(loop);
 }
 refreshLandscapeLock();
 requestAnimationFrame(loop);
