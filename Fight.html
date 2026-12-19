@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Shadow Potato P2P</title>
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1a1a1d; font-family: system-ui, sans-serif; color: #fff; }
+    canvas { display: block; width: 100%; height: 100%; }
+    
+    /* Lobby UI */
+    #lobby { position: absolute; inset: 0; background: linear-gradient(135deg, #0f0c29, #302b63, #24243e); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; padding: 20px; text-align: center; }
+    h1 { margin: 0 0 10px; font-size: 2rem; letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+    .btn { background: #e94560; color: white; border: none; padding: 14px 28px; font-size: 1.1rem; font-weight: bold; border-radius: 8px; margin: 8px; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; }
+    .btn:active { transform: scale(0.95); }
+    input { padding: 14px; font-size: 1.2rem; text-align: center; border-radius: 8px; border: 2px solid #e94560; background: #16213e; color: #fff; width: 160px; text-transform: uppercase; letter-spacing: 4px; }
+    #status { margin-top: 15px; color: #a5b4fc; font-weight: bold; min-height: 24px; }
+
+    /* HUD */
+    #hud { position: absolute; top: 10px; left: 15px; right: 15px; display: none; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; }
+    .bar-wrap { width: 42%; }
+    .bar-bg { width: 100%; height: 18px; background: #333; border: 2px solid #fff; border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 100%; background: #e94560; transition: width 0.1s linear; }
+    .p2-fill { background: #00d2ff; float: right; }
+    .name { font-size: 0.8rem; font-weight: bold; letter-spacing: 1px; margin-bottom: 4px; text-shadow: 1px 1px 2px #000; }
+
+    /* Mobile Controls */
+    #controls { position: absolute; bottom: 15px; left: 15px; right: 15px; display: none; justify-content: space-between; align-items: flex-end; z-index: 10; pointer-events: none; }
+    .pad { display: flex; gap: 10px; pointer-events: auto; }
+    .ctrl-btn { width: 62px; height: 62px; border-radius: 50%; background: rgba(255, 255, 255, 0.15); border: 2px solid rgba(255, 255, 255, 0.4); color: #fff; font-weight: bold; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+    .ctrl-btn:active, .ctrl-btn.active { background: rgba(233, 69, 96, 0.6); border-color: #fff; }
+    .atk-btn { background: rgba(233, 69, 96, 0.25); }
+    
+    #win-screen { position: absolute; inset: 0; background: rgba(0,0,0,0.8); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 30; }
+    #win-text { font-size: 2.5rem; font-weight: bold; color: #e94560; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 3px; }
+  </style>
+</head>
+<body>
+
+  <div id="lobby">
+    <h1>Shadow Potato</h1>
+    <button class="btn" onclick="createRoom()">Create Room</button>
+    <div style="margin: 15px 0; opacity: 0.6;">— OR —</div>
+    <div>
+      <input type="text" id="roomInput" placeholder="CODE" maxlength="4">
+      <button class="btn" onclick="joinRoom()">Join</button>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <div id="hud">
+    <div class="bar-wrap">
+      <div class="name">HOST (P1)</div>
+      <div class="bar-bg"><div class="bar-fill" id="hp1"></div></div>
+    </div>
+    <div class="bar-wrap" style="text-align: right;">
+      <div class="name">JOINER (P2)</div>
+      <div class="bar-bg"><div class="bar-fill p2-fill" id="hp2"></div></div>
+    </div>
+  </div>
+
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="controls">
+    <div class="pad">
+      <div class="ctrl-btn" id="btnLeft">◀</div>
+      <div class="ctrl-btn" id="btnRight">▶</div>
+      <div class="ctrl-btn" id="btnJump">▲</div>
+    </div>
+    <div class="pad">
+      <div class="ctrl-btn" id="btnBlock">BLK</div>
+      <div class="ctrl-btn atk-btn" id="btnPunch">PNCH</div>
+      <div class="ctrl-btn atk-btn" id="btnKick">KICK</div>
+    </div>
+  </div>
+
+  <div id="win-screen">
+    <div id="win-text">K.O.</div>
+    <button class="btn" onclick="requestRematch()">Rematch</button>
+  </div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const statusEl = document.getElementById('status');
+
+// Fixed internal logical resolution for consistent physics across all potato screens
+const WORLD_W = 800;
+const WORLD_H = 450;
+const GROUND_Y = 390;
+
+function resize() {
+  canvas.width = WORLD_W;
+  canvas.height = WORLD_H;
+}
+resize();
+
+// Networking (PeerJS P2P)
+let peer, conn;
+let isHost = false;
+let gameActive = false;
+
+const PREFIX = "shdwpot-";
+function genCode() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for(let i=0; i<4; i++) code += chars[Math.floor(Math.random()*chars.length)];
+  return code;
+}
+
+function createRoom() {
+  const code = genCode();
+  isHost = true;
+  statusEl.textContent = "Creating room...";
+  peer = new Peer(PREFIX + code);
+  
+  peer.on('open', () => {
+    statusEl.innerHTML = `ROOM CODE: <span style="color:#fff;font-size:1.5rem;letter-spacing:3px;">${code}</span><br>Waiting for homie to join...`;
+  });
+
+  peer.on('connection', (c) => {
+    conn = c;
+    setupConn();
+  });
+
+  peer.on('error', (err) => {
+    statusEl.textContent = "Error: " + err.type + ". Try again.";
+  });
+}
+
+function joinRoom() {
+  const code = document.getElementById('roomInput').value.trim().toUpperCase();
+  if (code.length !== 4) { statusEl.textContent = "Enter a 4-character code bro."; return; }
+  isHost = false;
+  statusEl.textContent = "Connecting to " + code + "...";
+  peer = new Peer();
+
+  peer.on('open', () => {
+    conn = peer.connect(PREFIX + code);
+    setupConn();
+  });
+
+  peer.on('error', (err) => {
+    statusEl.textContent = "Couldn't find room " + code;
+  });
+}
+
+function setupConn() {
+  conn.on('open', () => {
+    document.getElementById('lobby').style.display = 'none';
+    document.getElementById('hud').style.display = 'flex';
+    document.getElementById('controls').style.display = 'flex';
+    resetMatch();
+    gameActive = true;
+  });
+
+  conn.on('data', (data) => {
+    if (data.type === 'state') {
+      const target = isHost ? p2 : p1;
+      target.x = data.x;
+      target.y = data.y;
+      target.facing = data.facing;
+      target.state = data.state;
+      target.stateTimer = data.stateTimer;
+      target.hp = data.hp;
+    } else if (data.type === 'hit') {
+      const me = isHost ? p1 : p2;
+      if (me.state === 'block') {
+        me.hp = Math.max(0, me.hp - Math.floor(data.dmg * 0.25));
+        me.vx = data.dir * 4;
+      } else {
+        me.hp = Math.max(0, me.hp - data.dmg);
+        me.vx = data.dir * 9;
+        me.vy = -4;
+        me.state = 'hit';
+        me.stateTimer = 14;
+      }
+      spawnSpark((p1.x + p2.x)/2, me.y - 50, me.state === 'block' ? '#00d2ff' : '#e94560');
+      updateHUD();
+      checkWin();
+    } else if (data.type === 'rematch') {
+      resetMatch();
+    }
+  });
+}
+
+function requestRematch() {
+  if(conn && conn.open) conn.send({ type: 'rematch' });
+  resetMatch();
+}
+
+// Fighters
+function createFighter(x, facing) {
+  return {
+    x, y: GROUND_Y, vx: 0, vy: 0, facing,
+    hp: 100, state: 'idle', stateTimer: 0, hasHit: false
+  };
+}
+
+let p1 = createFighter(200, 1);
+let p2 = createFighter(600, -1);
+let sparks = [];
+
+function resetMatch() {
+  p1 = createFighter(200, 1);
+  p2 = createFighter(600, -1);
+  sparks = [];
+  document.getElementById('win-screen').style.display = 'none';
+  gameActive = true;
+  updateHUD();
+}
+
+function updateHUD() {
+  document.getElementById('hp1').style.width = p1.hp + '%';
+  document.getElementById('hp2').style.width = p2.hp + '%';
+}
+
+function checkWin() {
+  if (p1.hp <= 0 || p2.hp <= 0) {
+    gameActive = false;
+    document.getElementById('win-screen').style.display = 'flex';
+    const winner = p1.hp <= 0 ? "JOINER (P2) WINS!" : "HOST (P1) WINS!";
+    document.getElementById('win-text').textContent = winner;
+  }
+}
+
+// Input Handling (Touch + Keyboard)
+const input = { left: false, right: false, jump: false, block: false, punch: false, kick: false };
+
+function bindBtn(id, key) {
+  const el = document.getElementById(id);
+  const on = (e) => { e.preventDefault(); input[key] = true; el.classList.add('active'); };
+  const off = (e) => { e.preventDefault(); input[key] = false; el.classList.remove('active'); };
+  el.addEventListener('touchstart', on, {passive: false});
+  el.addEventListener('touchend', off, {passive: false});
+  el.addEventListener('mousedown', on);
+  el.addEventListener('mouseup', off);
+  el.addEventListener('mouseleave', off);
+}
+bindBtn('btnLeft', 'left');
+bindBtn('btnRight', 'right');
+bindBtn('btnJump', 'jump');
+bindBtn('btnBlock', 'block');
+bindBtn('btnPunch', 'punch');
+bindBtn('btnKick', 'kick');
+
+// Keyboard fallback for PC testing
+window.addEventListener('keydown', e => {
+  if(e.code==='KeyA'||e.code==='ArrowLeft') input.left = true;
+  if(e.code==='KeyD'||e.code==='ArrowRight') input.right = true;
+  if(e.code==='KeyW'||e.code==='ArrowUp') input.jump = true;
+  if(e.code==='KeyS'||e.code==='ArrowDown') input.block = true;
+  if(e.code==='KeyJ') input.punch = true;
+  if(e.code==='KeyK') input.kick = true;
+});
+window.addEventListener('keyup', e => {
+  if(e.code==='KeyA'||e.code==='ArrowLeft') input.left = false;
+  if(e.code==='KeyD'||e.code==='ArrowRight') input.right = false;
+  if(e.code==='KeyW'||e.code==='ArrowUp') input.jump = false;
+  if(e.code==='KeyS'||e.code==='ArrowDown') input.block = false;
+  if(e.code==='KeyJ') input.punch = false;
+  if(e.code==='KeyK') input.kick = false;
+});
+
+function spawnSpark(x, y, color) {
+  for (let i = 0; i < 6; i++) {
+    sparks.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 12,
+      vy: (Math.random() - 0.5) * 12,
+      life: 12, color
+    });
+  }
+}
+
+// Game Loop
+let lastSend = 0;
+function loop(timestamp) {
+  update();
+  draw();
+  if (gameActive && conn && conn.open && timestamp - lastSend > 30) {
+    const me = isHost ? p1 : p2;
+    conn.send({
+      type: 'state', x: me.x, y: me.y, facing: me.facing,
+      state: me.state, stateTimer: me.stateTimer, hp: me.hp
+    });
+    lastSend = timestamp;
+  }
+  requestAnimationFrame(loop);
+}
+
+function update() {
+  if (!gameActive) return;
+  const me = isHost ? p1 : p2;
+  const opp = isHost ? p2 : p1;
+
+  // Auto-face opponent
+  if (me.state === 'idle' || me.state === 'walk' || me.state === 'block') {
+    me.facing = opp.x >= me.x ? 1 : -1;
+  }
+
+  // Gravity & Friction
+  me.vy += 0.85;
+  me.y += me.vy;
+  if (me.y >= GROUND_Y) { me.y = GROUND_Y; me.vy = 0; }
+  me.x += me.vx;
+  me.vx *= 0.82;
+  me.x = Math.max(40, Math.min(WORLD_W - 40, me.x));
+
+  // State machine
+  if (me.stateTimer > 0) {
+    me.stateTimer--;
+    // Hitbox check on active frames
+    if ((me.state === 'punch' || me.state === 'kick') && !me.hasHit) {
+      const reach = me.state === 'kick' ? 88 : 68;
+      const dist = (opp.x - me.x) * me.facing;
+      if (dist > 0 && dist < reach && Math.abs(opp.y - me.y) < 70) {
+        me.hasHit = true;
+        const dmg = me.state === 'kick' ? 14 : 9;
+        conn.send({ type: 'hit', dmg, dir: me.facing });
+        // Predict local visual feedback
+        spawnSpark(opp.x - me.facing*15, opp.y - 55, opp.state === 'block' ? '#00d2ff' : '#e94560');
+      }
+    }
+    if (me.stateTimer === 0) me.state = 'idle';
+  } else {
+    if (input.punch) {
+      me.state = 'punch'; me.stateTimer = 16; me.hasHit = false;
+    } else if (input.kick) {
+      me.state = 'kick'; me.stateTimer = 24; me.hasHit = false;
+    } else if (input.block) {
+      me.state = 'block';
+    } else {
+      let move = 0;
+      if (input.left) move -= 1;
+      if (input.right) move += 1;
+      if (move !== 0) {
+        me.x += move * 5.2;
+        me.state = 'walk';
+      } else {
+        me.state = 'idle';
+      }
+      if (input.jump && me.y === GROUND_Y) {
+        me.vy = -15.5;
+      }
+    }
+  }
+
+  // Update sparks
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i];
+    s.x += s.vx; s.y += s.vy; s.life--;
+    if (s.life <= 0) sparks.splice(i, 1);
+  }
+  updateHUD();
+  checkWin();
+}
+
+// Drawing (Ultra-fast Shadow Fight silhouette style)
+function draw() {
+  // Sunset Dojo Background
+  const grad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+  grad.addColorStop(0, '#ff7e5f');
+  grad.addColorStop(0.6, '#feb47b');
+  grad.addColorStop(1, '#3b1e54');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+  // Sun
+  ctx.fillStyle = 'rgba(255, 240, 200, 0.35)';
+  ctx.beginPath();
+  ctx.arc(WORLD_W / 2, 170, 95, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Floor
+  ctx.fillStyle = '#0f0f12';
+  ctx.fillRect(0, GROUND_Y, WORLD_W, WORLD_H - GROUND_Y);
+
+  drawFighter(p1, '#08080a', '#e94560');
+  drawFighter(p2, '#08080a', '#00d2ff');
+
+  // Sparks
+  for (const s of sparks) {
+    ctx.fillStyle = s.color;
+    ctx.fillRect(s.x, s.y, 4, 4);
+  }
+}
+
+function drawFighter(f, bodyColor, glowColor) {
+  ctx.save();
+  ctx.translate(f.x, f.y);
+  ctx.scale(f.facing, 1);
+
+  ctx.strokeStyle = bodyColor;
+  ctx.fillStyle = bodyColor;
+  ctx.lineWidth = 10;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const t = Date.now() / 120;
+  const walkSwing = f.state === 'walk' ? Math.sin(t * 2) * 14 : 0;
+  const bob = f.state === 'idle' ? Math.sin(t) * 3 : 0;
+
+  // Head
+  ctx.beginPath();
+  ctx.arc(0, -88 + bob, 11, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Glowing headband tail for team clarity
+  ctx.strokeStyle = glowColor;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-8, -90 + bob);
+  ctx.lineTo(-22, -84 + bob + Math.sin(t*2)*4);
+  ctx.stroke();
+
+  // Torso
+  ctx.strokeStyle = bodyColor;
+  ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.moveTo(0, -75 + bob);
+  ctx.lineTo(f.state === 'hit' ? -10 : 0, -38 + bob);
+  ctx.stroke();
+
+  // Legs
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  // Back leg
+  ctx.moveTo(0, -38 + bob);
+  ctx.lineTo(-14 - walkSwing, -18);
+  ctx.lineTo(-18 - walkSwing, 0);
+  // Front leg
+  ctx.moveTo(0, -38 + bob);
+  if (f.state === 'kick') {
+    ctx.lineTo(35, -45);
+    ctx.lineTo(68, -48);
+  } else {
+    ctx.lineTo(14 + walkSwing, -18);
+    ctx.lineTo(18 + walkSwing, 0);
+  }
+  ctx.stroke();
+
+  // Arms
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(0, -70 + bob);
+  if (f.state === 'punch') {
+    ctx.lineTo(25, -66 + bob);
+    ctx.lineTo(54, -66 + bob);
+  } else if (f.state === 'block') {
+    ctx.lineTo(18, -62 + bob);
+    ctx.lineTo(16, -86 + bob);
+  } else if (f.state === 'hit') {
+    ctx.lineTo(-20, -60 + bob);
+    ctx.lineTo(-30, -45 + bob);
+  } else {
+    ctx.lineTo(16, -55 + bob);
+    ctx.lineTo(24, -66 + bob);
+  }
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
