@@ -26,12 +26,24 @@
     .p2-fill { background: #00d2ff; float: right; }
     .name { font-size: 0.8rem; font-weight: bold; letter-spacing: 1px; margin-bottom: 4px; text-shadow: 1px 1px 2px #000; }
 
-    /* Mobile Controls */
-    #controls { position: absolute; bottom: 15px; left: 15px; right: 15px; display: none; justify-content: space-between; align-items: flex-end; z-index: 10; pointer-events: none; }
-    .pad { display: flex; gap: 10px; pointer-events: auto; }
-    .ctrl-btn { width: 62px; height: 62px; border-radius: 50%; background: rgba(255, 255, 255, 0.15); border: 2px solid rgba(255, 255, 255, 0.4); color: #fff; font-weight: bold; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
-    .ctrl-btn:active, .ctrl-btn.active { background: rgba(233, 69, 96, 0.6); border-color: #fff; }
-    .atk-btn { background: rgba(233, 69, 96, 0.25); }
+    /* Mobile Controls (SF2 Layout) */
+    #controls { position: absolute; bottom: 0; left: 0; right: 0; height: 180px; display: none; justify-content: space-between; align-items: flex-end; z-index: 10; pointer-events: none; padding: 18px 24px; }
+    
+    /* Virtual Joystick */
+    #joystick-zone { position: relative; width: 120px; height: 120px; border-radius: 50%; background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.35); pointer-events: auto; display: flex; align-items: center; justify-content: center; }
+    #joystick-knob { position: absolute; width: 52px; height: 52px; border-radius: 50%; background: rgba(255, 255, 255, 0.35); border: 2px solid rgba(255, 255, 255, 0.8); pointer-events: none; transform: translate(0, 0); }
+
+    /* SF2 Action Buttons */
+    #action-cluster { position: relative; width: 170px; height: 150px; pointer-events: auto; }
+    .ctrl-btn { position: absolute; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.55); color: #fff; font-weight: bold; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+    .ctrl-btn:active, .ctrl-btn.active { background: rgba(233, 69, 96, 0.75) !important; border-color: #fff; transform: scale(0.94); }
+    
+    /* Punch: top-right, larger */
+    #btnPunch { width: 72px; height: 72px; right: 0; top: 8px; background: rgba(233, 69, 96, 0.35); font-size: 0.8rem; letter-spacing: 1px; }
+    /* Kick: bottom-left diagonal from punch, larger */
+    #btnKick { width: 72px; height: 72px; right: 76px; bottom: 0; background: rgba(233, 69, 96, 0.35); font-size: 0.8rem; letter-spacing: 1px; }
+    /* Block: compact tucked bottom-right */
+    #btnBlock { width: 52px; height: 52px; right: 8px; bottom: 0; background: rgba(0, 210, 255, 0.25); font-size: 0.72rem; }
     
     #win-screen { position: absolute; inset: 0; background: rgba(0,0,0,0.8); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 30; }
     #win-text { font-size: 2.5rem; font-weight: bold; color: #e94560; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 3px; }
@@ -64,15 +76,13 @@
   <canvas id="gameCanvas"></canvas>
 
   <div id="controls">
-    <div class="pad">
-      <div class="ctrl-btn" id="btnLeft">◀</div>
-      <div class="ctrl-btn" id="btnRight">▶</div>
-      <div class="ctrl-btn" id="btnJump">▲</div>
+    <div id="joystick-zone">
+      <div id="joystick-knob"></div>
     </div>
-    <div class="pad">
+    <div id="action-cluster">
+      <div class="ctrl-btn" id="btnKick">KICK</div>
+      <div class="ctrl-btn" id="btnPunch">PNCH</div>
       <div class="ctrl-btn" id="btnBlock">BLK</div>
-      <div class="ctrl-btn atk-btn" id="btnPunch">PNCH</div>
-      <div class="ctrl-btn atk-btn" id="btnKick">KICK</div>
     </div>
   </div>
 
@@ -86,7 +96,7 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const statusEl = document.getElementById('status');
 
-// Fixed internal logical resolution for consistent physics across all potato screens
+// Fixed logical resolution for consistent physics across all potato phones
 const WORLD_W = 800;
 const WORLD_H = 450;
 const GROUND_Y = 390;
@@ -162,22 +172,23 @@ function setupConn() {
       target.x = data.x;
       target.y = data.y;
       target.facing = data.facing;
-      target.state = data.state;
-      target.stateTimer = data.stateTimer;
+      target.action = data.action;
+      target.actionTimer = data.actionTimer;
+      target.moving = data.moving;
       target.hp = data.hp;
     } else if (data.type === 'hit') {
       const me = isHost ? p1 : p2;
-      if (me.state === 'block') {
+      if (me.action === 'block') {
         me.hp = Math.max(0, me.hp - Math.floor(data.dmg * 0.25));
         me.vx = data.dir * 4;
       } else {
         me.hp = Math.max(0, me.hp - data.dmg);
         me.vx = data.dir * 9;
         me.vy = -4;
-        me.state = 'hit';
-        me.stateTimer = 14;
+        me.action = 'hit';
+        me.actionTimer = 14;
       }
-      spawnSpark((p1.x + p2.x)/2, me.y - 50, me.state === 'block' ? '#00d2ff' : '#e94560');
+      spawnSpark((p1.x + p2.x)/2, me.y - 50, me.action === 'block' ? '#00d2ff' : '#e94560');
       updateHUD();
       checkWin();
     } else if (data.type === 'rematch') {
@@ -191,11 +202,12 @@ function requestRematch() {
   resetMatch();
 }
 
-// Fighters
+// Fighters: decoupled movement & attack action for SF2 fluidity
 function createFighter(x, facing) {
   return {
     x, y: GROUND_Y, vx: 0, vy: 0, facing,
-    hp: 100, state: 'idle', stateTimer: 0, hasHit: false
+    hp: 100, moving: false,
+    action: 'none', actionTimer: 0, hasHit: false
   };
 }
 
@@ -226,27 +238,99 @@ function checkWin() {
   }
 }
 
-// Input Handling (Touch + Keyboard)
+// Input Handling (Joystick + Action Buttons + Keyboard)
 const input = { left: false, right: false, jump: false, block: false, punch: false, kick: false };
 
+// Virtual Joystick Logic
+const joyZone = document.getElementById('joystick-zone');
+const joyKnob = document.getElementById('joystick-knob');
+let joyTouchId = null;
+
+function handleJoystick(clientX, clientY) {
+  const rect = joyZone.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  const maxDist = rect.width / 2 - 20;
+
+  let dx = clientX - centerX;
+  let dy = clientY - centerY;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist > maxDist) {
+    dx = (dx / dist) * maxDist;
+    dy = (dy / dist) * maxDist;
+  }
+
+  joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+  input.left = dx < -12;
+  input.right = dx > 12;
+  input.jump = dy < -20;
+}
+
+function resetJoystick() {
+  joyTouchId = null;
+  joyKnob.style.transform = `translate(0px, 0px)`;
+  input.left = false;
+  input.right = false;
+  input.jump = false;
+}
+
+joyZone.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (joyTouchId === null) {
+    const t = e.changedTouches[0];
+    joyTouchId = t.identifier;
+    handleJoystick(t.clientX, t.clientY);
+  }
+}, { passive: false });
+
+joyZone.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    const t = e.changedTouches[i];
+    if (t.identifier === joyTouchId) {
+      handleJoystick(t.clientX, t.clientY);
+      break;
+    }
+  }
+}, { passive: false });
+
+joyZone.addEventListener('touchend', (e) => {
+  e.preventDefault();
+  for (let i = 0; i < e.changedTouches.length; i++) {
+    if (e.changedTouches[i].identifier === joyTouchId) {
+      resetJoystick();
+      break;
+    }
+  }
+}, { passive: false });
+
+joyZone.addEventListener('touchcancel', resetJoystick);
+
+// Mouse fallback for joystick on PC
+let joyMouseDown = false;
+joyZone.addEventListener('mousedown', (e) => { joyMouseDown = true; handleJoystick(e.clientX, e.clientY); });
+window.addEventListener('mousemove', (e) => { if (joyMouseDown) handleJoystick(e.clientX, e.clientY); });
+window.addEventListener('mouseup', () => { if (joyMouseDown) { joyMouseDown = false; resetJoystick(); } });
+
+// Action Buttons
 function bindBtn(id, key) {
   const el = document.getElementById(id);
   const on = (e) => { e.preventDefault(); input[key] = true; el.classList.add('active'); };
   const off = (e) => { e.preventDefault(); input[key] = false; el.classList.remove('active'); };
   el.addEventListener('touchstart', on, {passive: false});
   el.addEventListener('touchend', off, {passive: false});
+  el.addEventListener('touchcancel', off, {passive: false});
   el.addEventListener('mousedown', on);
   el.addEventListener('mouseup', off);
   el.addEventListener('mouseleave', off);
 }
-bindBtn('btnLeft', 'left');
-bindBtn('btnRight', 'right');
-bindBtn('btnJump', 'jump');
 bindBtn('btnBlock', 'block');
 bindBtn('btnPunch', 'punch');
 bindBtn('btnKick', 'kick');
 
-// Keyboard fallback for PC testing
+// Keyboard fallback
 window.addEventListener('keydown', e => {
   if(e.code==='KeyA'||e.code==='ArrowLeft') input.left = true;
   if(e.code==='KeyD'||e.code==='ArrowRight') input.right = true;
@@ -284,7 +368,7 @@ function loop(timestamp) {
     const me = isHost ? p1 : p2;
     conn.send({
       type: 'state', x: me.x, y: me.y, facing: me.facing,
-      state: me.state, stateTimer: me.stateTimer, hp: me.hp
+      action: me.action, actionTimer: me.actionTimer, moving: me.moving, hp: me.hp
     });
     lastSend = timestamp;
   }
@@ -296,12 +380,30 @@ function update() {
   const me = isHost ? p1 : p2;
   const opp = isHost ? p2 : p1;
 
-  // Auto-face opponent
-  if (me.state === 'idle' || me.state === 'walk' || me.state === 'block') {
+  // Always auto-face opponent unless mid-hitstun
+  if (me.action !== 'hit') {
     me.facing = opp.x >= me.x ? 1 : -1;
   }
 
-  // Gravity & Friction
+  // Unrestricted Movement (works during punch/kick/jump!)
+  let move = 0;
+  if (me.action !== 'hit') {
+    if (input.left) move -= 1;
+    if (input.right) move += 1;
+    if (move !== 0) {
+      me.x += move * 5.2;
+      me.moving = true;
+    } else {
+      me.moving = false;
+    }
+    if (input.jump && me.y === GROUND_Y) {
+      me.vy = -15.5;
+    }
+  } else {
+    me.moving = false;
+  }
+
+  // Gravity & Knockback Velocity
   me.vy += 0.85;
   me.y += me.vy;
   if (me.y >= GROUND_Y) { me.y = GROUND_Y; me.vy = 0; }
@@ -309,42 +411,31 @@ function update() {
   me.vx *= 0.82;
   me.x = Math.max(40, Math.min(WORLD_W - 40, me.x));
 
-  // State machine
-  if (me.stateTimer > 0) {
-    me.stateTimer--;
-    // Hitbox check on active frames
-    if ((me.state === 'punch' || me.state === 'kick') && !me.hasHit) {
-      const reach = me.state === 'kick' ? 88 : 68;
+  // Action State Machine (Independent of movement)
+  if (me.actionTimer > 0) {
+    me.actionTimer--;
+    if ((me.action === 'punch' || me.action === 'kick') && !me.hasHit) {
+      const reach = me.action === 'kick' ? 88 : 68;
       const dist = (opp.x - me.x) * me.facing;
-      if (dist > 0 && dist < reach && Math.abs(opp.y - me.y) < 70) {
+      if (dist > 0 && dist < reach && Math.abs(opp.y - me.y) < 75) {
         me.hasHit = true;
-        const dmg = me.state === 'kick' ? 14 : 9;
+        const dmg = me.action === 'kick' ? 14 : 9;
         conn.send({ type: 'hit', dmg, dir: me.facing });
-        // Predict local visual feedback
-        spawnSpark(opp.x - me.facing*15, opp.y - 55, opp.state === 'block' ? '#00d2ff' : '#e94560');
+        spawnSpark(opp.x - me.facing*15, opp.y - 55, opp.action === 'block' ? '#00d2ff' : '#e94560');
       }
     }
-    if (me.stateTimer === 0) me.state = 'idle';
+    if (me.actionTimer === 0) me.action = 'none';
   } else {
     if (input.punch) {
-      me.state = 'punch'; me.stateTimer = 16; me.hasHit = false;
+      me.action = 'punch'; me.actionTimer = 15; me.hasHit = false;
+      me.vx = me.facing * 2.5; // slight SF2 lunge feel
     } else if (input.kick) {
-      me.state = 'kick'; me.stateTimer = 24; me.hasHit = false;
+      me.action = 'kick'; me.actionTimer = 22; me.hasHit = false;
+      me.vx = me.facing * 3.5;
     } else if (input.block) {
-      me.state = 'block';
+      me.action = 'block';
     } else {
-      let move = 0;
-      if (input.left) move -= 1;
-      if (input.right) move += 1;
-      if (move !== 0) {
-        me.x += move * 5.2;
-        me.state = 'walk';
-      } else {
-        me.state = 'idle';
-      }
-      if (input.jump && me.y === GROUND_Y) {
-        me.vy = -15.5;
-      }
+      me.action = 'none';
     }
   }
 
@@ -360,7 +451,6 @@ function update() {
 
 // Drawing (Ultra-fast Shadow Fight silhouette style)
 function draw() {
-  // Sunset Dojo Background
   const grad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
   grad.addColorStop(0, '#ff7e5f');
   grad.addColorStop(0.6, '#feb47b');
@@ -368,20 +458,17 @@ function draw() {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-  // Sun
   ctx.fillStyle = 'rgba(255, 240, 200, 0.35)';
   ctx.beginPath();
   ctx.arc(WORLD_W / 2, 170, 95, 0, Math.PI * 2);
   ctx.fill();
 
-  // Floor
   ctx.fillStyle = '#0f0f12';
   ctx.fillRect(0, GROUND_Y, WORLD_W, WORLD_H - GROUND_Y);
 
   drawFighter(p1, '#08080a', '#e94560');
   drawFighter(p2, '#08080a', '#00d2ff');
 
-  // Sparks
   for (const s of sparks) {
     ctx.fillStyle = s.color;
     ctx.fillRect(s.x, s.y, 4, 4);
@@ -400,15 +487,15 @@ function drawFighter(f, bodyColor, glowColor) {
   ctx.lineJoin = 'round';
 
   const t = Date.now() / 120;
-  const walkSwing = f.state === 'walk' ? Math.sin(t * 2) * 14 : 0;
-  const bob = f.state === 'idle' ? Math.sin(t) * 3 : 0;
+  const walkSwing = f.moving ? Math.sin(t * 2) * 14 : 0;
+  const bob = !f.moving ? Math.sin(t) * 3 : 0;
 
   // Head
   ctx.beginPath();
   ctx.arc(0, -88 + bob, 11, 0, Math.PI * 2);
   ctx.fill();
 
-  // Glowing headband tail for team clarity
+  // Glowing headband tail
   ctx.strokeStyle = glowColor;
   ctx.lineWidth = 3;
   ctx.beginPath();
@@ -421,19 +508,18 @@ function drawFighter(f, bodyColor, glowColor) {
   ctx.lineWidth = 12;
   ctx.beginPath();
   ctx.moveTo(0, -75 + bob);
-  ctx.lineTo(f.state === 'hit' ? -10 : 0, -38 + bob);
+  ctx.lineTo(f.action === 'hit' ? -10 : 0, -38 + bob);
   ctx.stroke();
 
-  // Legs
+  // Legs (continues swinging while punching!)
   ctx.lineWidth = 9;
   ctx.beginPath();
-  // Back leg
   ctx.moveTo(0, -38 + bob);
   ctx.lineTo(-14 - walkSwing, -18);
   ctx.lineTo(-18 - walkSwing, 0);
-  // Front leg
+
   ctx.moveTo(0, -38 + bob);
-  if (f.state === 'kick') {
+  if (f.action === 'kick') {
     ctx.lineTo(35, -45);
     ctx.lineTo(68, -48);
   } else {
@@ -446,13 +532,13 @@ function drawFighter(f, bodyColor, glowColor) {
   ctx.lineWidth = 8;
   ctx.beginPath();
   ctx.moveTo(0, -70 + bob);
-  if (f.state === 'punch') {
+  if (f.action === 'punch') {
     ctx.lineTo(25, -66 + bob);
     ctx.lineTo(54, -66 + bob);
-  } else if (f.state === 'block') {
+  } else if (f.action === 'block') {
     ctx.lineTo(18, -62 + bob);
     ctx.lineTo(16, -86 + bob);
-  } else if (f.state === 'hit') {
+  } else if (f.action === 'hit') {
     ctx.lineTo(-20, -60 + bob);
     ctx.lineTo(-30, -45 + bob);
   } else {
