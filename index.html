@@ -18,6 +18,8 @@
       --accent-d: #00f5d4;
       --accent-e: #00f0ff;
       --accent-f: #ff5252;
+      --accent-g: #e94560;
+      --accent-h: #ff9f1c;
     }
 
     * {
@@ -46,7 +48,7 @@
 
     .container {
       width: 100%;
-      max-width: 1160px;
+      max-width: 1200px;
     }
 
     header {
@@ -82,7 +84,7 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
       gap: 1.4rem;
     }
 
@@ -142,6 +144,18 @@
       box-shadow: 0 14px 32px rgba(255, 82, 82, 0.16);
     }
 
+    .card.fight:hover,
+    .card.fight:focus-visible {
+      border-color: var(--accent-g);
+      box-shadow: 0 14px 32px rgba(233, 69, 96, 0.16);
+    }
+
+    .card.recoil:hover,
+    .card.recoil:focus-visible {
+      border-color: var(--accent-h);
+      box-shadow: 0 14px 32px rgba(255, 159, 28, 0.16);
+    }
+
     .top-row {
       display: flex;
       align-items: center;
@@ -187,6 +201,16 @@
     .pixelbros .icon-box {
       background: rgba(255, 82, 82, 0.14);
       color: var(--accent-f);
+    }
+
+    .fight .icon-box {
+      background: rgba(233, 69, 96, 0.14);
+      color: var(--accent-g);
+    }
+
+    .recoil .icon-box {
+      background: rgba(255, 159, 28, 0.14);
+      color: var(--accent-h);
     }
 
     .key-hint {
@@ -251,6 +275,16 @@
     .pixelbros .play-btn {
       background: var(--accent-f);
       color: #fff5f5;
+    }
+
+    .fight .play-btn {
+      background: var(--accent-g);
+      color: #fff1f4;
+    }
+
+    .recoil .play-btn {
+      background: var(--accent-h);
+      color: #1d1203;
     }
 
     .card:hover .play-btn {
@@ -354,10 +388,34 @@
         </div>
         <span class="play-btn">Launch Super Pixel Bros →</span>
       </a>
+
+      <a class="card fight" href="./Fight.html" id="game-fight">
+        <div>
+          <div class="top-row">
+            <div class="icon-box" aria-hidden="true">⚔</div>
+            <span class="key-hint">Key: 7</span>
+          </div>
+          <h2>Shadow Potato</h2>
+          <p>Peer-to-peer silhouette dojo duels with punches, kicks, blocks, and 4-letter room codes.</p>
+        </div>
+        <span class="play-btn">Launch Shadow Potato →</span>
+      </a>
+
+      <a class="card recoil" href="./Recoil.html" id="game-recoil">
+        <div>
+          <div class="top-row">
+            <div class="icon-box" aria-hidden="true">🚀</div>
+            <span class="key-hint">Key: 8</span>
+          </div>
+          <h2>RECOIL</h2>
+          <p>Blast upward from ISRO HQ to Sagittarius A* using recoil pulses, steering, and Voyager boosts.</p>
+        </div>
+        <span class="play-btn">Launch RECOIL →</span>
+      </a>
     </section>
 
     <footer>
-      Tip: Press <kbd>1</kbd>–<kbd>6</kbd> on your keyboard for a quick start.
+      Tip: Press <kbd>1</kbd>–<kbd>8</kbd> on your keyboard for a quick start.
     </footer>
   </main>
 
@@ -367,18 +425,19 @@
       const tag = event.target.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
 
-      if (event.key === "1") {
-        window.location.href = document.getElementById("game-parabola").href;
-      } else if (event.key === "2") {
-        window.location.href = document.getElementById("game-racer").href;
-      } else if (event.key === "3") {
-        window.location.href = document.getElementById("game-chaos").href;
-      } else if (event.key === "4") {
-        window.location.href = document.getElementById("game-walldodge").href;
-      } else if (event.key === "5") {
-        window.location.href = document.getElementById("game-ghost").href;
-      } else if (event.key === "6") {
-        window.location.href = document.getElementById("game-pixelbros").href;
+      const routes = {
+        "1": "game-parabola",
+        "2": "game-racer",
+        "3": "game-chaos",
+        "4": "game-walldodge",
+        "5": "game-ghost",
+        "6": "game-pixelbros",
+        "7": "game-fight",
+        "8": "game-recoil"
+      };
+      const id = routes[event.key];
+      if (id) {
+        window.location.href = document.getElementById(id).href;
       }
     });
   </script>
