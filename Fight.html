@@ -2,93 +2,218 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Shadow Potato P2P</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Shadow Potato P2P - SF2 Edition</title>
   <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
-    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1a1a1d; font-family: system-ui, sans-serif; color: #fff; }
-    canvas { display: block; width: 100%; height: 100%; }
-    
-    /* Lobby UI */
-    #lobby { position: absolute; inset: 0; background: linear-gradient(135deg, #0f0c29, #302b63, #24243e); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 20; padding: 20px; text-align: center; }
-    h1 { margin: 0 0 10px; font-size: 2rem; letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 4px 10px rgba(0,0,0,0.5); }
-    .btn { background: #e94560; color: white; border: none; padding: 14px 28px; font-size: 1.1rem; font-weight: bold; border-radius: 8px; margin: 8px; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; }
-    .btn:active { transform: scale(0.95); }
-    input { padding: 14px; font-size: 1.2rem; text-align: center; border-radius: 8px; border: 2px solid #e94560; background: #16213e; color: #fff; width: 160px; text-transform: uppercase; letter-spacing: 4px; }
-    #status { margin-top: 15px; color: #a5b4fc; font-weight: bold; min-height: 24px; }
+    body, html {
+      margin: 0; padding: 0;
+      width: 100%; height: 100dvh;
+      overflow: hidden;
+      background: #0d0d10;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      color: #fff;
+      position: fixed; inset: 0;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+    }
 
-    /* HUD */
-    #hud { position: absolute; top: 10px; left: 15px; right: 15px; display: none; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; }
+    /* SF2-Style Menus (Scaled down for mobile) */
+    .overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(160deg, #1a0b0e 0%, #2d1118 45%, #0c0c10 100%);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 20; padding: 10px; text-align: center;
+      overflow-y: auto;
+    }
+    h1 {
+      margin: 0 0 4px;
+      font-size: clamp(1.3rem, 5vw, 1.9rem);
+      letter-spacing: 3px; text-transform: uppercase;
+      color: #f5c542; text-shadow: 0 2px 10px rgba(233, 69, 96, 0.7);
+      font-style: italic;
+    }
+    .subtitle {
+      font-size: clamp(0.6rem, 2.2vw, 0.75rem);
+      letter-spacing: 2px; color: #e94560;
+      margin-bottom: 10px; text-transform: uppercase;
+    }
+    .equipped-badge {
+      background: rgba(245, 197, 66, 0.12);
+      border: 1px solid #f5c542;
+      padding: 4px 12px;
+      font-size: clamp(0.68rem, 2.5vw, 0.82rem);
+      letter-spacing: 1px; margin-bottom: 10px;
+      transform: skewX(-10deg);
+    }
+    .equipped-badge span { display: inline-block; transform: skewX(10deg); color: #f5c542; font-weight: bold; }
+
+    .btn {
+      background: linear-gradient(180deg, #e94560, #a81c33);
+      color: #fff; border: 2px solid #ff8fa3;
+      padding: 8px 18px;
+      font-size: clamp(0.75rem, 2.8vw, 0.95rem);
+      font-weight: 800; margin: 4px; cursor: pointer;
+      text-transform: uppercase; letter-spacing: 1.5px;
+      transform: skewX(-10deg);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.6);
+    }
+    .btn span { display: inline-block; transform: skewX(10deg); }
+    .btn:active { transform: skewX(-10deg) scale(0.95); }
+    .btn-gold { background: linear-gradient(180deg, #f5c542, #b8860b); border-color: #ffe89e; color: #1a0b0e; }
+
+    input {
+      padding: 8px;
+      font-size: clamp(0.85rem, 3.2vw, 1.05rem);
+      text-align: center; border: 2px solid #f5c542;
+      background: #140a0d; color: #f5c542;
+      width: 115px; text-transform: uppercase;
+      letter-spacing: 3px; font-weight: bold;
+      transform: skewX(-10deg);
+    }
+    #status { margin-top: 8px; color: #ffd166; font-weight: bold; min-height: 20px; font-size: 0.78rem; letter-spacing: 1px; }
+
+    /* Armory Weapon Menu */
+    #armory { display: none; justify-content: flex-start; padding: 12px 10px; }
+    .weapon-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 6px; width: 100%; max-width: 400px;
+      margin: 8px 0 12px;
+    }
+    .weapon-card {
+      background: rgba(255,255,255,0.05);
+      border: 1.5px solid #444;
+      padding: 6px 8px; text-align: left;
+      cursor: pointer; transform: skewX(-6deg); transition: 0.12s;
+    }
+    .weapon-card.selected { border-color: #f5c542; background: rgba(245, 197, 66, 0.15); box-shadow: 0 0 8px rgba(245, 197, 66, 0.35); }
+    .weapon-card div { transform: skewX(6deg); }
+    .w-name { font-weight: 800; font-size: 0.75rem; color: #fff; text-transform: uppercase; }
+    .w-stats { font-size: 0.6rem; color: #bbb; margin-top: 2px; }
+    .w-tag { font-size: 0.58rem; color: #4ade80; font-weight: bold; letter-spacing: 0.5px; margin-top: 1px; }
+
+    /* HUD (Compact) */
+    #hud {
+      position: absolute; top: 6px; left: 10px; right: 10px;
+      display: none; justify-content: space-between; align-items: flex-start;
+      pointer-events: none; z-index: 10;
+    }
     .bar-wrap { width: 42%; }
-    .bar-bg { width: 100%; height: 18px; background: #333; border: 2px solid #fff; border-radius: 4px; overflow: hidden; }
-    .bar-fill { height: 100%; width: 100%; background: #e94560; transition: width 0.1s linear; }
-    .p2-fill { background: #00d2ff; float: right; }
-    .name { font-size: 0.8rem; font-weight: bold; letter-spacing: 1px; margin-bottom: 4px; text-shadow: 1px 1px 2px #000; }
+    .bar-bg { width: 100%; height: 12px; background: #1c1c21; border: 1.5px solid #f5c542; overflow: hidden; transform: skewX(-12deg); }
+    .bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #a81c33, #e94560); transition: width 0.08s linear; }
+    .p2-fill { background: linear-gradient(90deg, #0077b6, #00d2ff); float: right; }
+    .magic-bg { width: 65%; height: 5px; background: #111; border: 1px solid #00d2ff; margin-top: 3px; overflow: hidden; transform: skewX(-12deg); }
+    .magic-fill { height: 100%; width: 0%; background: #00d2ff; }
+    .p2-magic { float: right; }
+    .p2-magic-fill { background: #a855f7; float: right; }
+    .name { font-size: 0.65rem; font-weight: 800; letter-spacing: 1px; margin-bottom: 2px; text-shadow: 1px 1px 3px #000; color: #f5c542; }
 
-    /* Mobile Controls (SF2 Layout) */
-    #controls { position: absolute; bottom: 0; left: 0; right: 0; height: 180px; display: none; justify-content: space-between; align-items: flex-end; z-index: 10; pointer-events: none; padding: 18px 24px; }
-    
-    /* Virtual Joystick */
-    #joystick-zone { position: relative; width: 120px; height: 120px; border-radius: 50%; background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.35); pointer-events: auto; display: flex; align-items: center; justify-content: center; }
-    #joystick-knob { position: absolute; width: 52px; height: 52px; border-radius: 50%; background: rgba(255, 255, 255, 0.35); border: 2px solid rgba(255, 255, 255, 0.8); pointer-events: none; transform: translate(0, 0); }
+    /* Mobile Controls (Scaled down for compact screens) */
+    #controls {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      height: 145px;
+      display: none; justify-content: space-between; align-items: flex-end;
+      z-index: 10; pointer-events: none;
+      padding: 8px 14px 10px;
+    }
+    #joystick-zone {
+      position: relative; width: 92px; height: 92px;
+      border-radius: 50%; background: rgba(255, 255, 255, 0.09);
+      border: 2px solid rgba(245, 197, 66, 0.45);
+      pointer-events: auto; display: flex; align-items: center; justify-content: center;
+    }
+    #joystick-knob {
+      position: absolute; width: 38px; height: 38px;
+      border-radius: 50%; background: rgba(245, 197, 66, 0.35);
+      border: 2px solid #f5c542; pointer-events: none;
+    }
 
-    /* SF2 Action Buttons */
-    #action-cluster { position: relative; width: 170px; height: 150px; pointer-events: auto; }
-    .ctrl-btn { position: absolute; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.55); color: #fff; font-weight: bold; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
-    .ctrl-btn:active, .ctrl-btn.active { background: rgba(233, 69, 96, 0.75) !important; border-color: #fff; transform: scale(0.94); }
-    
-    /* Punch: top-right, larger */
-    #btnPunch { width: 72px; height: 72px; right: 0; top: 8px; background: rgba(233, 69, 96, 0.35); font-size: 0.8rem; letter-spacing: 1px; }
-    /* Kick: bottom-left diagonal from punch, larger */
-    #btnKick { width: 72px; height: 72px; right: 76px; bottom: 0; background: rgba(233, 69, 96, 0.35); font-size: 0.8rem; letter-spacing: 1px; }
-    /* Block: compact tucked bottom-right */
-    #btnBlock { width: 52px; height: 52px; right: 8px; bottom: 0; background: rgba(0, 210, 255, 0.25); font-size: 0.72rem; }
-    
-    #win-screen { position: absolute; inset: 0; background: rgba(0,0,0,0.8); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 30; }
-    #win-text { font-size: 2.5rem; font-weight: bold; color: #e94560; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 3px; }
+    /* SF2 Action Cluster (Scaled down) */
+    #action-cluster { position: relative; width: 140px; height: 128px; pointer-events: auto; }
+    .ctrl-btn {
+      position: absolute; border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      color: #fff; font-weight: 800;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .ctrl-btn:active, .ctrl-btn.active { background: rgba(233, 69, 96, 0.85) !important; border-color: #fff; transform: scale(0.92); }
+
+    #btnPunch { width: 54px; height: 54px; right: 0; bottom: 36px; background: rgba(233, 69, 96, 0.4); font-size: 0.62rem; }
+    #btnKick { width: 54px; height: 54px; right: 58px; bottom: 0; background: rgba(233, 69, 96, 0.4); font-size: 0.62rem; }
+    #btnStar { width: 40px; height: 40px; right: 76px; bottom: 62px; background: rgba(245, 197, 66, 0.3); border-color: #f5c542; font-size: 0.5rem; }
+    #btnMagic { width: 40px; height: 40px; right: 8px; bottom: 96px; background: rgba(0, 210, 255, 0.25); border-color: #00d2ff; font-size: 0.48rem; opacity: 0.5; }
+    #btnMagic.ready { opacity: 1; background: rgba(0, 210, 255, 0.65); box-shadow: 0 0 12px #00d2ff; }
+    .sub-cnt { font-size: 0.5rem; color: #f5c542; }
+
+    #win-screen { display: none; background: rgba(10, 5, 8, 0.88); z-index: 30; }
+    #win-text { font-size: clamp(1.5rem, 6vw, 2.2rem); font-weight: 900; color: #f5c542; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 3px; font-style: italic; }
   </style>
 </head>
 <body>
 
-  <div id="lobby">
+  <!-- LOBBY -->
+  <div id="lobby" class="overlay">
     <h1>Shadow Potato</h1>
-    <button class="btn" onclick="createRoom()">Create Room</button>
-    <div style="margin: 15px 0; opacity: 0.6;">— OR —</div>
-    <div>
+    <div class="subtitle">P2P Arena • SF2 Edition</div>
+    <div class="equipped-badge"><span>WEAPON: <b id="eqName">KATANA</b></span></div>
+    <div style="display:flex; flex-wrap:wrap; justify-content:center;">
+      <button class="btn" onclick="createRoom()"><span>Create Room</span></button>
+      <button class="btn btn-gold" onclick="openArmory()"><span>Armory</span></button>
+    </div>
+    <div style="margin: 8px 0; opacity: 0.6; font-size:0.68rem; letter-spacing:2px;">— OR JOIN FRIEND —</div>
+    <div style="display:flex; align-items:center; justify-content:center; gap:6px;">
       <input type="text" id="roomInput" placeholder="CODE" maxlength="4">
-      <button class="btn" onclick="joinRoom()">Join</button>
+      <button class="btn" onclick="joinRoom()"><span>Join</span></button>
     </div>
     <div id="status"></div>
   </div>
 
+  <!-- ARMORY (ALL UNLOCKED) -->
+  <div id="armory" class="overlay">
+    <h1 style="font-size:1.3rem;">Armory</h1>
+    <div class="subtitle" style="margin-bottom:4px;">All Weapons Unlocked</div>
+    <div class="weapon-grid" id="weaponGrid"></div>
+    <button class="btn btn-gold" onclick="closeArmory()"><span>Back to Dojo</span></button>
+  </div>
+
+  <!-- HUD -->
   <div id="hud">
     <div class="bar-wrap">
       <div class="name">HOST (P1)</div>
       <div class="bar-bg"><div class="bar-fill" id="hp1"></div></div>
+      <div class="magic-bg"><div class="magic-fill" id="mg1"></div></div>
     </div>
     <div class="bar-wrap" style="text-align: right;">
       <div class="name">JOINER (P2)</div>
       <div class="bar-bg"><div class="bar-fill p2-fill" id="hp2"></div></div>
+      <div class="magic-bg p2-magic"><div class="magic-fill p2-magic-fill" id="mg2"></div></div>
     </div>
   </div>
 
   <canvas id="gameCanvas"></canvas>
 
+  <!-- MOBILE CONTROLS -->
   <div id="controls">
-    <div id="joystick-zone">
-      <div id="joystick-knob"></div>
-    </div>
+    <div id="joystick-zone"><div id="joystick-knob"></div></div>
     <div id="action-cluster">
-      <div class="ctrl-btn" id="btnKick">KICK</div>
+      <div class="ctrl-btn" id="btnMagic">MAGIC</div>
+      <div class="ctrl-btn" id="btnStar">STAR<div class="sub-cnt" id="starCnt">x5</div></div>
       <div class="ctrl-btn" id="btnPunch">PNCH</div>
-      <div class="ctrl-btn" id="btnBlock">BLK</div>
+      <div class="ctrl-btn" id="btnKick">KICK</div>
     </div>
   </div>
 
-  <div id="win-screen">
+  <!-- WIN SCREEN -->
+  <div id="win-screen" class="overlay">
     <div id="win-text">K.O.</div>
-    <button class="btn" onclick="requestRematch()">Rematch</button>
+    <button class="btn btn-gold" onclick="requestRematch()"><span>Rematch</span></button>
+    <button class="btn" onclick="backToLobby()"><span>Armory / Menu</span></button>
   </div>
 
 <script>
@@ -96,128 +221,173 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const statusEl = document.getElementById('status');
 
-// Fixed logical resolution for consistent physics across all potato phones
 const WORLD_W = 800;
 const WORLD_H = 450;
 const GROUND_Y = 390;
+canvas.width = WORLD_W;
+canvas.height = WORLD_H;
 
-function resize() {
-  canvas.width = WORLD_W;
-  canvas.height = WORLD_H;
+// All Unlocked Weapons
+const WEAPONS = [
+  { id: 'fists', name: 'Fists', dmg: 8, reach: 68, speed: 13, color: '#e94560', len: 10 },
+  { id: 'knives', name: 'Knives', dmg: 10, reach: 76, speed: 12, color: '#cbd5e1', len: 24 },
+  { id: 'tonfas', name: 'Tonfas', dmg: 11, reach: 82, speed: 13, color: '#94a3b8', len: 28 },
+  { id: 'nunchaku', name: 'Nunchaku', dmg: 12, reach: 92, speed: 14, color: '#f5c542', len: 36 },
+  { id: 'katana', name: 'Katana', dmg: 13, reach: 102, speed: 16, color: '#38bdf8', len: 48 },
+  { id: 'staff', name: 'Staff', dmg: 12, reach: 118, speed: 17, color: '#d97706', len: 64 },
+  { id: 'reaper', name: 'Blood Reaper', dmg: 15, reach: 128, speed: 19, color: '#ef4444', len: 70 },
+  { id: 'composite', name: 'Composite Sword', dmg: 16, reach: 136, speed: 20, color: '#a855f7', len: 78 }
+];
+
+let selectedWeapon = WEAPONS[4];
+function getWeapon(id) { return WEAPONS.find(w => w.id === id) || WEAPONS[0]; }
+
+function buildArmory() {
+  const grid = document.getElementById('weaponGrid');
+  grid.innerHTML = '';
+  WEAPONS.forEach(w => {
+    const card = document.createElement('div');
+    card.className = 'weapon-card' + (w.id === selectedWeapon.id ? ' selected' : '');
+    card.innerHTML = `
+      <div class="w-name" style="color:${w.color}">${w.name}</div>
+      <div class="w-stats">DMG: ${w.dmg} • REACH: ${w.reach}</div>
+      <div class="w-tag">✓ UNLOCKED</div>
+    `;
+    card.onclick = () => {
+      selectedWeapon = w;
+      document.getElementById('eqName').textContent = w.name.toUpperCase();
+      buildArmory();
+    };
+    grid.appendChild(card);
+  });
 }
-resize();
+buildArmory();
+document.getElementById('eqName').textContent = selectedWeapon.name.toUpperCase();
 
-// Networking (PeerJS P2P)
-let peer, conn;
-let isHost = false;
-let gameActive = false;
+function openArmory() {
+  document.getElementById('lobby').style.display = 'none';
+  document.getElementById('armory').style.display = 'flex';
+}
+function closeArmory() {
+  document.getElementById('armory').style.display = 'none';
+  document.getElementById('lobby').style.display = 'flex';
+}
+function backToLobby() {
+  document.getElementById('win-screen').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('controls').style.display = 'none';
+  document.getElementById('lobby').style.display = 'flex';
+  gameActive = false;
+}
 
+// PeerJS P2P
+let peer, conn, isHost = false, gameActive = false;
 const PREFIX = "shdwpot-";
 function genCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let code = "";
-  for(let i=0; i<4; i++) code += chars[Math.floor(Math.random()*chars.length)];
-  return code;
+  let c = "";
+  for (let i = 0; i < 4; i++) c += chars[Math.floor(Math.random() * chars.length)];
+  return c;
 }
 
 function createRoom() {
   const code = genCode();
   isHost = true;
   statusEl.textContent = "Creating room...";
+  if (peer) peer.destroy();
   peer = new Peer(PREFIX + code);
-  
   peer.on('open', () => {
-    statusEl.innerHTML = `ROOM CODE: <span style="color:#fff;font-size:1.5rem;letter-spacing:3px;">${code}</span><br>Waiting for homie to join...`;
+    statusEl.innerHTML = `ROOM CODE: <span style="color:#fff;font-size:1.3rem;letter-spacing:3px;">${code}</span><br>Waiting for opponent...`;
   });
-
-  peer.on('connection', (c) => {
-    conn = c;
-    setupConn();
-  });
-
-  peer.on('error', (err) => {
-    statusEl.textContent = "Error: " + err.type + ". Try again.";
-  });
+  peer.on('connection', c => { conn = c; setupConn(); });
+  peer.on('error', err => { statusEl.textContent = "Error: " + err.type; });
 }
 
 function joinRoom() {
   const code = document.getElementById('roomInput').value.trim().toUpperCase();
-  if (code.length !== 4) { statusEl.textContent = "Enter a 4-character code bro."; return; }
+  if (code.length !== 4) { statusEl.textContent = "Enter a 4-letter code."; return; }
   isHost = false;
   statusEl.textContent = "Connecting to " + code + "...";
+  if (peer) peer.destroy();
   peer = new Peer();
-
-  peer.on('open', () => {
-    conn = peer.connect(PREFIX + code);
-    setupConn();
-  });
-
-  peer.on('error', (err) => {
-    statusEl.textContent = "Couldn't find room " + code;
-  });
+  peer.on('open', () => { conn = peer.connect(PREFIX + code); setupConn(); });
+  peer.on('error', () => { statusEl.textContent = "Couldn't find room " + code; });
 }
 
 function setupConn() {
   conn.on('open', () => {
     document.getElementById('lobby').style.display = 'none';
+    document.getElementById('armory').style.display = 'none';
     document.getElementById('hud').style.display = 'flex';
     document.getElementById('controls').style.display = 'flex';
     resetMatch();
+    conn.send({ type: 'weapon', id: selectedWeapon.id });
     gameActive = true;
   });
 
-  conn.on('data', (data) => {
-    if (data.type === 'state') {
-      const target = isHost ? p2 : p1;
-      target.x = data.x;
-      target.y = data.y;
-      target.facing = data.facing;
-      target.action = data.action;
-      target.actionTimer = data.actionTimer;
-      target.moving = data.moving;
-      target.hp = data.hp;
+  conn.on('data', data => {
+    const opp = isHost ? p2 : p1;
+    const me = isHost ? p1 : p2;
+
+    if (data.type === 'weapon') {
+      opp.weapon = data.id;
+    } else if (data.type === 'state') {
+      opp.x = data.x; opp.y = data.y; opp.facing = data.facing;
+      opp.action = data.action; opp.actionTimer = data.actionTimer;
+      opp.moveType = data.moveType; opp.moving = data.moving;
+      opp.crouch = data.crouch; opp.hp = data.hp; opp.magic = data.magic;
+    } else if (data.type === 'proj') {
+      projectiles.push({ x: data.x, y: data.y, vx: data.vx, kind: data.kind, owner: isHost ? 2 : 1, active: true });
     } else if (data.type === 'hit') {
-      const me = isHost ? p1 : p2;
-      if (me.action === 'block') {
+      const autoBlocking = (!me.moving && me.y === GROUND_Y && (me.action === 'none' || me.action === 'block') && data.kind !== 'magic');
+      if (autoBlocking) {
         me.hp = Math.max(0, me.hp - Math.floor(data.dmg * 0.25));
         me.vx = data.dir * 4;
+        me.magic = Math.min(100, me.magic + 10);
+        spawnSpark(me.x - data.dir * 12, me.y - 55, '#00d2ff', 8);
       } else {
         me.hp = Math.max(0, me.hp - data.dmg);
-        me.vx = data.dir * 9;
-        me.vy = -4;
+        me.vx = data.dir * (data.kind === 'magic' ? 14 : 9);
+        me.vy = data.kind === 'magic' ? -7 : -4;
         me.action = 'hit';
-        me.actionTimer = 14;
+        me.actionTimer = data.kind === 'magic' ? 20 : 14;
+        me.magic = Math.min(100, me.magic + 14);
+        spawnSpark(me.x, me.y - 50, data.kind === 'magic' ? '#00d2ff' : '#e94560', 10);
       }
-      spawnSpark((p1.x + p2.x)/2, me.y - 50, me.action === 'block' ? '#00d2ff' : '#e94560');
       updateHUD();
       checkWin();
     } else if (data.type === 'rematch') {
       resetMatch();
+      conn.send({ type: 'weapon', id: selectedWeapon.id });
     }
   });
 }
 
 function requestRematch() {
-  if(conn && conn.open) conn.send({ type: 'rematch' });
+  if (conn && conn.open) conn.send({ type: 'rematch' });
   resetMatch();
 }
 
-// Fighters: decoupled movement & attack action for SF2 fluidity
-function createFighter(x, facing) {
+function createFighter(x, facing, weaponId) {
   return {
     x, y: GROUND_Y, vx: 0, vy: 0, facing,
-    hp: 100, moving: false,
-    action: 'none', actionTimer: 0, hasHit: false
+    hp: 100, magic: 0, stars: 5,
+    weapon: weaponId,
+    moving: false, crouch: false,
+    action: 'none', moveType: 'jab', actionTimer: 0, hasHit: false
   };
 }
 
-let p1 = createFighter(200, 1);
-let p2 = createFighter(600, -1);
+let p1 = createFighter(200, 1, selectedWeapon.id);
+let p2 = createFighter(600, -1, 'katana');
+let projectiles = [];
 let sparks = [];
 
 function resetMatch() {
-  p1 = createFighter(200, 1);
-  p2 = createFighter(600, -1);
+  p1 = createFighter(200, 1, isHost ? selectedWeapon.id : p2.weapon);
+  p2 = createFighter(600, -1, isHost ? p2.weapon : selectedWeapon.id);
+  if (isHost) p1.weapon = selectedWeapon.id; else p2.weapon = selectedWeapon.id;
+  projectiles = [];
   sparks = [];
   document.getElementById('win-screen').style.display = 'none';
   gameActive = true;
@@ -227,150 +397,110 @@ function resetMatch() {
 function updateHUD() {
   document.getElementById('hp1').style.width = p1.hp + '%';
   document.getElementById('hp2').style.width = p2.hp + '%';
+  document.getElementById('mg1').style.width = p1.magic + '%';
+  document.getElementById('mg2').style.width = p2.magic + '%';
+  const me = isHost ? p1 : p2;
+  document.getElementById('starCnt').textContent = 'x' + me.stars;
+  const mBtn = document.getElementById('btnMagic');
+  if (me.magic >= 100) mBtn.classList.add('ready'); else mBtn.classList.remove('ready');
 }
 
 function checkWin() {
   if (p1.hp <= 0 || p2.hp <= 0) {
     gameActive = false;
     document.getElementById('win-screen').style.display = 'flex';
-    const winner = p1.hp <= 0 ? "JOINER (P2) WINS!" : "HOST (P1) WINS!";
-    document.getElementById('win-text').textContent = winner;
+    document.getElementById('win-text').textContent = p1.hp <= 0 ? 'JOINER (P2) WINS!' : 'HOST (P1) WINS!';
   }
 }
 
-// Input Handling (Joystick + Action Buttons + Keyboard)
-const input = { left: false, right: false, jump: false, block: false, punch: false, kick: false };
+const input = { left: false, right: false, up: false, down: false, punch: false, kick: false, star: false, magic: false };
 
-// Virtual Joystick Logic
 const joyZone = document.getElementById('joystick-zone');
 const joyKnob = document.getElementById('joystick-knob');
-let joyTouchId = null;
+let joyId = null;
 
-function handleJoystick(clientX, clientY) {
-  const rect = joyZone.getBoundingClientRect();
-  const centerX = rect.left + rect.width / 2;
-  const centerY = rect.top + rect.height / 2;
-  const maxDist = rect.width / 2 - 20;
-
-  let dx = clientX - centerX;
-  let dy = clientY - centerY;
-  const dist = Math.hypot(dx, dy);
-
-  if (dist > maxDist) {
-    dx = (dx / dist) * maxDist;
-    dy = (dy / dist) * maxDist;
-  }
-
+function handleJoy(cx, cy) {
+  const r = joyZone.getBoundingClientRect();
+  let dx = cx - (r.left + r.width / 2);
+  let dy = cy - (r.top + r.height / 2);
+  const maxD = r.width / 2 - 16;
+  const d = Math.hypot(dx, dy);
+  if (d > maxD) { dx = (dx / d) * maxD; dy = (dy / d) * maxD; }
   joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-
-  input.left = dx < -12;
-  input.right = dx > 12;
-  input.jump = dy < -20;
+  input.left = dx < -10;
+  input.right = dx > 10;
+  input.up = dy < -16;
+  input.down = dy > 16;
 }
-
-function resetJoystick() {
-  joyTouchId = null;
-  joyKnob.style.transform = `translate(0px, 0px)`;
-  input.left = false;
-  input.right = false;
-  input.jump = false;
+function resetJoy() {
+  joyId = null;
+  joyKnob.style.transform = 'translate(0,0)';
+  input.left = input.right = input.up = input.down = false;
 }
+joyZone.addEventListener('touchstart', e => { e.preventDefault(); if (joyId === null) { joyId = e.changedTouches[0].identifier; handleJoy(e.changedTouches[0].clientX, e.changedTouches[0].clientY); } }, { passive: false });
+joyZone.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joyId) handleJoy(t.clientX, t.clientY); }, { passive: false });
+joyZone.addEventListener('touchend', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joyId) resetJoy(); }, { passive: false });
+joyZone.addEventListener('touchcancel', resetJoy);
 
-joyZone.addEventListener('touchstart', (e) => {
-  e.preventDefault();
-  if (joyTouchId === null) {
-    const t = e.changedTouches[0];
-    joyTouchId = t.identifier;
-    handleJoystick(t.clientX, t.clientY);
-  }
-}, { passive: false });
+let jm = false;
+joyZone.addEventListener('mousedown', e => { jm = true; handleJoy(e.clientX, e.clientY); });
+window.addEventListener('mousemove', e => { if (jm) handleJoy(e.clientX, e.clientY); });
+window.addEventListener('mouseup', () => { if (jm) { jm = false; resetJoy(); } });
 
-joyZone.addEventListener('touchmove', (e) => {
-  e.preventDefault();
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    const t = e.changedTouches[i];
-    if (t.identifier === joyTouchId) {
-      handleJoystick(t.clientX, t.clientY);
-      break;
-    }
-  }
-}, { passive: false });
-
-joyZone.addEventListener('touchend', (e) => {
-  e.preventDefault();
-  for (let i = 0; i < e.changedTouches.length; i++) {
-    if (e.changedTouches[i].identifier === joyTouchId) {
-      resetJoystick();
-      break;
-    }
-  }
-}, { passive: false });
-
-joyZone.addEventListener('touchcancel', resetJoystick);
-
-// Mouse fallback for joystick on PC
-let joyMouseDown = false;
-joyZone.addEventListener('mousedown', (e) => { joyMouseDown = true; handleJoystick(e.clientX, e.clientY); });
-window.addEventListener('mousemove', (e) => { if (joyMouseDown) handleJoystick(e.clientX, e.clientY); });
-window.addEventListener('mouseup', () => { if (joyMouseDown) { joyMouseDown = false; resetJoystick(); } });
-
-// Action Buttons
 function bindBtn(id, key) {
   const el = document.getElementById(id);
-  const on = (e) => { e.preventDefault(); input[key] = true; el.classList.add('active'); };
-  const off = (e) => { e.preventDefault(); input[key] = false; el.classList.remove('active'); };
-  el.addEventListener('touchstart', on, {passive: false});
-  el.addEventListener('touchend', off, {passive: false});
-  el.addEventListener('touchcancel', off, {passive: false});
+  const on = e => { e.preventDefault(); input[key] = true; el.classList.add('active'); };
+  const off = e => { e.preventDefault(); input[key] = false; el.classList.remove('active'); };
+  el.addEventListener('touchstart', on, { passive: false });
+  el.addEventListener('touchend', off, { passive: false });
   el.addEventListener('mousedown', on);
   el.addEventListener('mouseup', off);
   el.addEventListener('mouseleave', off);
 }
-bindBtn('btnBlock', 'block');
 bindBtn('btnPunch', 'punch');
 bindBtn('btnKick', 'kick');
+bindBtn('btnStar', 'star');
+bindBtn('btnMagic', 'magic');
 
-// Keyboard fallback
 window.addEventListener('keydown', e => {
-  if(e.code==='KeyA'||e.code==='ArrowLeft') input.left = true;
-  if(e.code==='KeyD'||e.code==='ArrowRight') input.right = true;
-  if(e.code==='KeyW'||e.code==='ArrowUp') input.jump = true;
-  if(e.code==='KeyS'||e.code==='ArrowDown') input.block = true;
-  if(e.code==='KeyJ') input.punch = true;
-  if(e.code==='KeyK') input.kick = true;
+  if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = true;
+  if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = true;
+  if (e.code === 'KeyW' || e.code === 'ArrowUp') input.up = true;
+  if (e.code === 'KeyS' || e.code === 'ArrowDown') input.down = true;
+  if (e.code === 'KeyJ') input.punch = true;
+  if (e.code === 'KeyK') input.kick = true;
+  if (e.code === 'KeyU') input.star = true;
+  if (e.code === 'KeyI') input.magic = true;
 });
 window.addEventListener('keyup', e => {
-  if(e.code==='KeyA'||e.code==='ArrowLeft') input.left = false;
-  if(e.code==='KeyD'||e.code==='ArrowRight') input.right = false;
-  if(e.code==='KeyW'||e.code==='ArrowUp') input.jump = false;
-  if(e.code==='KeyS'||e.code==='ArrowDown') input.block = false;
-  if(e.code==='KeyJ') input.punch = false;
-  if(e.code==='KeyK') input.kick = false;
+  if (e.code === 'KeyA' || e.code === 'ArrowLeft') input.left = false;
+  if (e.code === 'KeyD' || e.code === 'ArrowRight') input.right = false;
+  if (e.code === 'KeyW' || e.code === 'ArrowUp') input.up = false;
+  if (e.code === 'KeyS' || e.code === 'ArrowDown') input.down = false;
+  if (e.code === 'KeyJ') input.punch = false;
+  if (e.code === 'KeyK') input.kick = false;
+  if (e.code === 'KeyU') input.star = false;
+  if (e.code === 'KeyI') input.magic = false;
 });
 
-function spawnSpark(x, y, color) {
-  for (let i = 0; i < 6; i++) {
-    sparks.push({
-      x, y,
-      vx: (Math.random() - 0.5) * 12,
-      vy: (Math.random() - 0.5) * 12,
-      life: 12, color
-    });
+function spawnSpark(x, y, color, count = 6) {
+  for (let i = 0; i < count; i++) {
+    sparks.push({ x, y, vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.5) * 14, life: 13, color });
   }
 }
 
-// Game Loop
 let lastSend = 0;
-function loop(timestamp) {
+function loop(ts) {
   update();
   draw();
-  if (gameActive && conn && conn.open && timestamp - lastSend > 30) {
+  if (gameActive && conn && conn.open && ts - lastSend > 30) {
     const me = isHost ? p1 : p2;
     conn.send({
       type: 'state', x: me.x, y: me.y, facing: me.facing,
-      action: me.action, actionTimer: me.actionTimer, moving: me.moving, hp: me.hp
+      action: me.action, actionTimer: me.actionTimer, moveType: me.moveType,
+      moving: me.moving, crouch: me.crouch, hp: me.hp, magic: me.magic
     });
-    lastSend = timestamp;
+    lastSend = ts;
   }
   requestAnimationFrame(loop);
 }
@@ -379,31 +509,27 @@ function update() {
   if (!gameActive) return;
   const me = isHost ? p1 : p2;
   const opp = isHost ? p2 : p1;
+  const myId = isHost ? 1 : 2;
+  const w = getWeapon(me.weapon);
 
-  // Always auto-face opponent unless mid-hitstun
-  if (me.action !== 'hit') {
-    me.facing = opp.x >= me.x ? 1 : -1;
-  }
+  if (me.action !== 'hit') me.facing = opp.x >= me.x ? 1 : -1;
 
-  // Unrestricted Movement (works during punch/kick/jump!)
   let move = 0;
   if (me.action !== 'hit') {
     if (input.left) move -= 1;
     if (input.right) move += 1;
-    if (move !== 0) {
+    me.crouch = input.down && me.y === GROUND_Y;
+    if (move !== 0 && !me.crouch) {
       me.x += move * 5.2;
       me.moving = true;
     } else {
       me.moving = false;
     }
-    if (input.jump && me.y === GROUND_Y) {
-      me.vy = -15.5;
-    }
+    if (input.up && me.y === GROUND_Y) me.vy = -15.5;
   } else {
     me.moving = false;
   }
 
-  // Gravity & Knockback Velocity
   me.vy += 0.85;
   me.y += me.vy;
   if (me.y >= GROUND_Y) { me.y = GROUND_Y; me.vy = 0; }
@@ -411,35 +537,69 @@ function update() {
   me.vx *= 0.82;
   me.x = Math.max(40, Math.min(WORLD_W - 40, me.x));
 
-  // Action State Machine (Independent of movement)
+  const pressingForward = (move === me.facing);
+  const pressingBack = (move === -me.facing);
+
   if (me.actionTimer > 0) {
     me.actionTimer--;
     if ((me.action === 'punch' || me.action === 'kick') && !me.hasHit) {
-      const reach = me.action === 'kick' ? 88 : 68;
+      let reach = me.action === 'kick' ? 88 : w.reach;
+      let dmg = me.action === 'kick' ? 11 : w.dmg;
+      if (me.moveType === 'lunge') { reach += 16; dmg += 4; }
+      if (me.moveType === 'sweep') { reach += 10; dmg += 2; }
+      if (me.moveType === 'spin') { reach += 12; dmg += 5; }
+
       const dist = (opp.x - me.x) * me.facing;
-      if (dist > 0 && dist < reach && Math.abs(opp.y - me.y) < 75) {
+      if (dist > -10 && dist < reach && Math.abs(opp.y - me.y) < 82) {
         me.hasHit = true;
-        const dmg = me.action === 'kick' ? 14 : 9;
-        conn.send({ type: 'hit', dmg, dir: me.facing });
-        spawnSpark(opp.x - me.facing*15, opp.y - 55, opp.action === 'block' ? '#00d2ff' : '#e94560');
+        me.magic = Math.min(100, me.magic + 15);
+        conn.send({ type: 'hit', dmg, dir: me.facing, kind: 'melee' });
+        spawnSpark(opp.x - me.facing * 12, opp.y - 52, w.color, 7);
       }
     }
     if (me.actionTimer === 0) me.action = 'none';
   } else {
-    if (input.punch) {
-      me.action = 'punch'; me.actionTimer = 15; me.hasHit = false;
-      me.vx = me.facing * 2.5; // slight SF2 lunge feel
+    if (input.magic && me.magic >= 100) {
+      me.magic = 0;
+      me.action = 'magic'; me.actionTimer = 22;
+      const proj = { x: me.x + me.facing * 30, y: me.y - 55, vx: me.facing * 11, kind: 'magic', owner: myId, active: true };
+      projectiles.push(proj);
+      conn.send({ type: 'proj', x: proj.x, y: proj.y, vx: proj.vx, kind: 'magic' });
+    } else if (input.star && me.stars > 0) {
+      me.stars--;
+      me.action = 'star'; me.actionTimer = 14;
+      const proj = { x: me.x + me.facing * 26, y: me.y - 62, vx: me.facing * 13, kind: 'star', owner: myId, active: true };
+      projectiles.push(proj);
+      conn.send({ type: 'proj', x: proj.x, y: proj.y, vx: proj.vx, kind: 'star' });
+    } else if (input.punch) {
+      me.action = 'punch'; me.hasHit = false;
+      if (me.y < GROUND_Y) { me.moveType = 'air'; me.actionTimer = w.speed; }
+      else if (me.crouch) { me.moveType = 'upper'; me.actionTimer = w.speed + 2; }
+      else if (pressingForward) { me.moveType = 'lunge'; me.actionTimer = w.speed + 5; me.vx = me.facing * 5.5; }
+      else { me.moveType = 'jab'; me.actionTimer = w.speed; me.vx = me.facing * 2; }
     } else if (input.kick) {
-      me.action = 'kick'; me.actionTimer = 22; me.hasHit = false;
-      me.vx = me.facing * 3.5;
-    } else if (input.block) {
-      me.action = 'block';
+      me.action = 'kick'; me.hasHit = false;
+      if (me.y < GROUND_Y) { me.moveType = 'air'; me.actionTimer = 18; me.vx = me.facing * 4; }
+      else if (me.crouch) { me.moveType = 'sweep'; me.actionTimer = 20; me.vx = me.facing * 3; }
+      else if (pressingBack) { me.moveType = 'spin'; me.actionTimer = 22; }
+      else { me.moveType = 'high'; me.actionTimer = 18; me.vx = me.facing * 2.5; }
     } else {
-      me.action = 'none';
+      me.action = (!me.moving && !me.crouch && me.y === GROUND_Y) ? 'block' : 'none';
     }
   }
 
-  // Update sparks
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const pr = projectiles[i];
+    pr.x += pr.vx;
+    if (pr.owner === myId && Math.abs(pr.x - opp.x) < 32 && Math.abs(pr.y - (opp.y - 50)) < 55) {
+      const dmg = pr.kind === 'magic' ? 24 : 9;
+      conn.send({ type: 'hit', dmg, dir: Math.sign(pr.vx), kind: pr.kind });
+      spawnSpark(pr.x, pr.y, pr.kind === 'magic' ? '#00d2ff' : '#f5c542', 12);
+      pr.active = false;
+    }
+    if (!pr.active || pr.x < -50 || pr.x > WORLD_W + 50) projectiles.splice(i, 1);
+  }
+
   for (let i = sparks.length - 1; i >= 0; i--) {
     const s = sparks[i];
     s.x += s.vx; s.y += s.vy; s.life--;
@@ -449,25 +609,40 @@ function update() {
   checkWin();
 }
 
-// Drawing (Ultra-fast Shadow Fight silhouette style)
 function draw() {
   const grad = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-  grad.addColorStop(0, '#ff7e5f');
-  grad.addColorStop(0.6, '#feb47b');
-  grad.addColorStop(1, '#3b1e54');
+  grad.addColorStop(0, '#4a192c');
+  grad.addColorStop(0.55, '#c84b31');
+  grad.addColorStop(1, '#191919');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-  ctx.fillStyle = 'rgba(255, 240, 200, 0.35)';
-  ctx.beginPath();
-  ctx.arc(WORLD_W / 2, 170, 95, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 224, 150, 0.28)';
+  ctx.beginPath(); ctx.arc(WORLD_W / 2, 165, 100, 0, Math.PI * 2); ctx.fill();
 
-  ctx.fillStyle = '#0f0f12';
+  ctx.fillStyle = '#0c0c0f';
   ctx.fillRect(0, GROUND_Y, WORLD_W, WORLD_H - GROUND_Y);
 
   drawFighter(p1, '#08080a', '#e94560');
   drawFighter(p2, '#08080a', '#00d2ff');
+
+  for (const pr of projectiles) {
+    ctx.save();
+    ctx.translate(pr.x, pr.y);
+    if (pr.kind === 'magic') {
+      ctx.fillStyle = '#00d2ff';
+      ctx.shadowColor = '#00d2ff'; ctx.shadowBlur = 15;
+      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.rotate(Date.now() / 35);
+      ctx.fillStyle = '#f5c542';
+      ctx.fillRect(-10, -3, 20, 6);
+      ctx.fillRect(-3, -10, 6, 20);
+    }
+    ctx.restore();
+  }
 
   for (const s of sparks) {
     ctx.fillStyle = s.color;
@@ -476,76 +651,66 @@ function draw() {
 }
 
 function drawFighter(f, bodyColor, glowColor) {
+  const w = getWeapon(f.weapon);
   ctx.save();
   ctx.translate(f.x, f.y);
   ctx.scale(f.facing, 1);
 
-  ctx.strokeStyle = bodyColor;
-  ctx.fillStyle = bodyColor;
-  ctx.lineWidth = 10;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  const t = Date.now() / 120;
+  const t = Date.now() / 110;
   const walkSwing = f.moving ? Math.sin(t * 2) * 14 : 0;
-  const bob = !f.moving ? Math.sin(t) * 3 : 0;
+  const crouchOff = f.crouch ? 24 : 0;
+  const bob = (!f.moving && !f.crouch) ? Math.sin(t) * 2.5 : 0;
 
-  // Head
-  ctx.beginPath();
-  ctx.arc(0, -88 + bob, 11, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
-  // Glowing headband tail
-  ctx.strokeStyle = glowColor;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(-8, -90 + bob);
-  ctx.lineTo(-22, -84 + bob + Math.sin(t*2)*4);
-  ctx.stroke();
+  ctx.fillStyle = bodyColor;
+  ctx.beginPath(); ctx.arc(0, -88 + bob + crouchOff, 11, 0, Math.PI * 2); ctx.fill();
 
-  // Torso
-  ctx.strokeStyle = bodyColor;
-  ctx.lineWidth = 12;
-  ctx.beginPath();
-  ctx.moveTo(0, -75 + bob);
-  ctx.lineTo(f.action === 'hit' ? -10 : 0, -38 + bob);
-  ctx.stroke();
+  ctx.strokeStyle = glowColor; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-8, -90 + bob + crouchOff); ctx.lineTo(-24, -84 + bob + crouchOff + Math.sin(t * 2) * 4); ctx.stroke();
 
-  // Legs (continues swinging while punching!)
+  ctx.strokeStyle = bodyColor; ctx.lineWidth = 12;
+  ctx.beginPath(); ctx.moveTo(0, -75 + bob + crouchOff); ctx.lineTo(f.action === 'hit' ? -12 : (f.moveType === 'lunge' && f.action === 'punch' ? 12 : 0), -38 + bob + crouchOff); ctx.stroke();
+
   ctx.lineWidth = 9;
   ctx.beginPath();
-  ctx.moveTo(0, -38 + bob);
-  ctx.lineTo(-14 - walkSwing, -18);
-  ctx.lineTo(-18 - walkSwing, 0);
-
-  ctx.moveTo(0, -38 + bob);
+  ctx.moveTo(0, -38 + bob + crouchOff); ctx.lineTo(-14 - walkSwing, -18 + crouchOff * 0.5); ctx.lineTo(-18 - walkSwing, 0);
+  ctx.moveTo(0, -38 + bob + crouchOff);
   if (f.action === 'kick') {
-    ctx.lineTo(35, -45);
-    ctx.lineTo(68, -48);
+    const ky = f.moveType === 'sweep' ? -10 : (f.moveType === 'spin' ? -62 : -46);
+    ctx.lineTo(36, ky); ctx.lineTo(72, ky);
   } else {
-    ctx.lineTo(14 + walkSwing, -18);
-    ctx.lineTo(18 + walkSwing, 0);
+    ctx.lineTo(14 + walkSwing, -18 + crouchOff * 0.5); ctx.lineTo(18 + walkSwing, 0);
   }
   ctx.stroke();
 
-  // Arms
   ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.moveTo(0, -70 + bob);
+  let handX = 24, handY = -66 + bob + crouchOff;
+  ctx.beginPath(); ctx.moveTo(0, -70 + bob + crouchOff);
   if (f.action === 'punch') {
-    ctx.lineTo(25, -66 + bob);
-    ctx.lineTo(54, -66 + bob);
+    handX = f.moveType === 'lunge' ? 60 : 50;
+    handY = f.moveType === 'upper' ? -92 : -66 + bob + crouchOff;
+    ctx.lineTo(25, -66 + bob + crouchOff); ctx.lineTo(handX, handY);
   } else if (f.action === 'block') {
-    ctx.lineTo(18, -62 + bob);
-    ctx.lineTo(16, -86 + bob);
-  } else if (f.action === 'hit') {
-    ctx.lineTo(-20, -60 + bob);
-    ctx.lineTo(-30, -45 + bob);
+    handX = 16; handY = -84 + bob;
+    ctx.lineTo(18, -60 + bob); ctx.lineTo(handX, handY);
+  } else if (f.action === 'magic' || f.action === 'star') {
+    handX = 44; handY = -62;
+    ctx.lineTo(22, -62); ctx.lineTo(handX, handY);
   } else {
-    ctx.lineTo(16, -55 + bob);
-    ctx.lineTo(24, -66 + bob);
+    ctx.lineTo(16, -54 + bob + crouchOff); ctx.lineTo(handX, handY);
   }
   ctx.stroke();
+
+  if (w.id !== 'fists') {
+    ctx.strokeStyle = w.color;
+    ctx.lineWidth = w.id === 'staff' ? 5 : 4;
+    ctx.beginPath();
+    ctx.moveTo(handX, handY);
+    if (f.action === 'punch') ctx.lineTo(handX + w.len, handY - 6);
+    else ctx.lineTo(handX + w.len * 0.45, handY - w.len * 0.85);
+    ctx.stroke();
+  }
 
   ctx.restore();
 }
