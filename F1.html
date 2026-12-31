@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v39</title>
+<title>F1 Cockpit 3D GP v40</title>
 <style>
   * {
     box-sizing: border-box;
@@ -685,6 +685,16 @@ let playerOvertakenBot = false;
 let lastLeader = null; // 'player' or 'bot'
 let playerBoostTimer = 0;
 let botBoostTimer = 0;
+let playerNosCooldown = 0; // 2s pause before NOS refills
+let botNosCooldown = 0;
+let botNosCharge = 55;
+let botNosActive = false;
+let playerOvertakeDelay = 0; // 1s wait before 400 km/h boost
+let botOvertakeDelay = 0;
+let playerOvertakePending = false;
+let botOvertakePending = false;
+let prevPlayerAheadByBumper = false;
+let prevBotAheadByBumper = false;
 let pos2CatchBonus = 0; // in world speed units, ramps at ~2 km/h per second (~7.15/s)
 let playerCatchBonus = 0; // +2 km/h per second while behind bot until overtaking
 let randomBoostTimer = 0;
@@ -753,6 +763,16 @@ function resetCarsOnly() {
   lastLeader = null;
   playerBoostTimer = 0;
   botBoostTimer = 0;
+  playerNosCooldown = 0;
+  botNosCooldown = 0;
+  botNosCharge = 55;
+  botNosActive = false;
+  playerOvertakeDelay = 0;
+  botOvertakeDelay = 0;
+  playerOvertakePending = false;
+  botOvertakePending = false;
+  prevPlayerAheadByBumper = false;
+  prevBotAheadByBumper = false;
   pos2CatchBonus = 0;
   playerCatchBonus = 0;
   randomBoostTimer = 0;
@@ -809,13 +829,24 @@ function updatePlayer(dt) {
   if (botBoostTimer > 0) botBoostTimer = Math.max(0, botBoostTimer - dt);
 
   const distBot = Math.hypot(bot.x - player.x, bot.y - player.y);
-  if (distBot < 1300 && player.speed > 120) {
-    player.drsCharge = Math.min(100, player.drsCharge + 28 * dt);
+  const wasDrsActive = player.drsActive;
+  player.drsActive = input.drs && player.drsCharge > 0.5;
+  if (player.drsActive) {
+    player.drsCharge = Math.max(0, player.drsCharge - 135 * dt); // drains much faster
+    playerNosCooldown = 2.0;
+    if (player.drsCharge <= 0.5) {
+      player.drsActive = false;
+    }
   } else {
-    player.drsCharge = Math.min(100, player.drsCharge + 9 * dt);
+    if (wasDrsActive) playerNosCooldown = 2.0;
+    if (playerNosCooldown > 0) {
+      playerNosCooldown = Math.max(0, playerNosCooldown - dt);
+    } else if (distBot < 1300 && player.speed > 120) {
+      player.drsCharge = Math.min(100, player.drsCharge + 28 * dt);
+    } else {
+      player.drsCharge = Math.min(100, player.drsCharge + 9 * dt);
+    }
   }
-  player.drsActive = input.drs && player.drsCharge > 1;
-  if (player.drsActive) player.drsCharge = Math.max(0, player.drsCharge - 68 * dt);
 
   const targetSteer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   player.steer += (targetSteer - player.steer) * Math.min(1, dt * 10);
@@ -988,16 +1019,39 @@ function updatePlayer(dt) {
     playerOvertakenBot = true;
   }
 
-  // Overtake detection: 5s 10km/h boost for whoever just overtook (no splash text)
-  const currentLeader = player.progress >= bot.progress ? 'player' : 'bot';
-  if (lastLeader !== null && currentLeader !== lastLeader) {
-    if (currentLeader === 'player') {
+  // Bumper-past-hood overtake check (car length ~92 units, hood/bumper threshold ~68 units)
+  const pFx = Math.cos(player.heading), pFy = Math.sin(player.heading);
+  const bFx = Math.cos(bot.heading), bFy = Math.sin(bot.heading);
+  const playerRelAlongBot = (player.x - bot.x) * bFx + (player.y - bot.y) * bFy;
+  const botRelAlongPlayer = (bot.x - player.x) * pFx + (bot.y - player.y) * pFy;
+  const playerPassedHood = playerRelAlongBot > 68 && player.progress >= bot.progress - 1;
+  const botPassedHood = botRelAlongPlayer > 68 && bot.progress >= player.progress - 1;
+
+  if (playerPassedHood && !prevPlayerAheadByBumper) {
+    playerOvertakePending = true;
+    playerOvertakeDelay = 1.0;
+  }
+  if (botPassedHood && !prevBotAheadByBumper) {
+    botOvertakePending = true;
+    botOvertakeDelay = 1.0;
+  }
+  prevPlayerAheadByBumper = playerPassedHood;
+  prevBotAheadByBumper = botPassedHood;
+
+  if (playerOvertakePending) {
+    playerOvertakeDelay -= dt;
+    if (playerOvertakeDelay <= 0) {
+      playerOvertakePending = false;
       playerBoostTimer = 5.0;
-    } else {
+    }
+  }
+  if (botOvertakePending) {
+    botOvertakeDelay -= dt;
+    if (botOvertakeDelay <= 0) {
+      botOvertakePending = false;
       botBoostTimer = 5.0;
     }
   }
-  lastLeader = currentLeader;
 }
 
 function updateBot(dt) {
@@ -1091,6 +1145,25 @@ function updateBot(dt) {
   const botBoostBonus = botBoostTimer > 0 ? 10 * botKmhUnit : 0;
   const randBotBonus = (randomBoostTimer > 0 && randomBoostTarget === 'bot') ? 5 * botKmhUnit : 0;
 
+  // Bot NOS usage: drains fast + 2s pause before refilling
+  const wasBotNos = botNosActive;
+  const wantBotNos = raceTime > 2.2 && maxCurve < 0.22 && (botIsPos2 || distToPlayer < 520) && botNosCharge > (botNosActive ? 0.5 : 22);
+  if (wantBotNos) {
+    botNosActive = true;
+    botNosCharge = Math.max(0, botNosCharge - 135 * dt);
+    botNosCooldown = 2.0;
+    if (botNosCharge <= 0.5) botNosActive = false;
+  } else {
+    botNosActive = false;
+    if (wasBotNos) botNosCooldown = 2.0;
+    if (botNosCooldown > 0) {
+      botNosCooldown = Math.max(0, botNosCooldown - dt);
+    } else {
+      const rate = distToPlayer < 1300 ? 24 : 10;
+      botNosCharge = Math.min(100, botNosCharge + rate * dt);
+    }
+  }
+
   const base350Bot = 350 * botKmhUnit;
   const overtake400Bot = 400 * botKmhUnit;
   let botCap = base350Bot;
@@ -1101,7 +1174,8 @@ function updateBot(dt) {
   } else if (botIsPos2) {
     botCap = base350Bot + pos2CatchBonus; // +2 km/h per second while behind
   }
-  const botTop = (botCap + mistakeSpeedPenalty * 0.4) * (0.38 + 0.62 * launchRamp);
+  const botNosBonus = botNosActive ? 55 * botKmhUnit : 0;
+  const botTop = (botCap + botNosBonus + mistakeSpeedPenalty * 0.4) * (0.38 + 0.62 * launchRamp);
 
   const cornerCap = maxCurve > 0.34 ? (isMakingMistake ? 0.66 : 0.78) : (maxCurve > 0.18 ? 0.90 : 1.0);
   const targetSpd = botTop * cornerCap;
