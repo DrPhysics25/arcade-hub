@@ -71,7 +71,6 @@
     }
     button.btn { cursor: pointer; font-weight: 700; background: #1c273d; }
     button.btn.primary { background: var(--accent-g); border-color: transparent; color: #fff; }
-    button.btn.f1-inv { background: var(--accent-i); border-color: transparent; color: #faf5ff; }
     button.btn.small { padding: 0.35rem 0.65rem; font-size: 0.8rem; }
 
     .auth-card {
@@ -85,7 +84,7 @@
     .auth-card.open { display: block; }
     .auth-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.65rem; }
 
-    /* Slide-out Invite Side Tab */
+    /* Slide-out Friends Side Tab */
     .side-backdrop {
       display: none;
       position: fixed;
@@ -95,11 +94,11 @@
     }
     .side-backdrop.open { display: block; }
 
-    .invite-drawer {
+    .friends-drawer {
       position: fixed;
       top: 0;
-      right: -410px;
-      width: min(410px, 94vw);
+      right: -380px;
+      width: min(380px, 92vw);
       height: 100vh;
       background: #101624;
       border-left: 1px solid var(--border);
@@ -111,7 +110,7 @@
       transition: right 0.22s ease;
       box-shadow: -16px 0 40px rgba(0, 0, 0, 0.45);
     }
-    .invite-drawer.open { right: 0; }
+    .friends-drawer.open { right: 0; }
 
     .drawer-head {
       display: flex;
@@ -121,27 +120,23 @@
       padding-bottom: 0.7rem;
     }
 
-    .invite-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
+    .friends-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      overflow-y: auto;
+      flex: 1;
     }
-    .invite-table th,
-    .invite-table td {
-      padding: 0.62rem 0.35rem;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      vertical-align: middle;
-    }
-    .invite-table th {
-      color: var(--muted);
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    .invite-table td:not(:first-child),
-    .invite-table th:not(:first-child) {
-      text-align: right;
+    .friend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0d121c;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.65rem 0.8rem;
+      font-size: 0.9rem;
+      font-weight: 600;
     }
 
     .invite-toast {
@@ -232,7 +227,7 @@
       </div>
       <div class="controls">
         <button class="btn" id="openAccountBtn" type="button">Account</button>
-        <button class="btn primary" id="openInviteDrawerBtn" type="button">Invite Tab</button>
+        <button class="btn primary" id="openFriendsDrawerBtn" type="button">Friends</button>
         <button class="btn" id="signOutBtn" type="button" style="display:none;">Sign Out</button>
       </div>
     </div>
@@ -300,13 +295,13 @@
 
   <div class="side-backdrop" id="sideBackdrop"></div>
 
-  <aside class="invite-drawer" id="inviteDrawer" aria-label="Game Invites Side Tab">
+  <aside class="friends-drawer" id="friendsDrawer" aria-label="Friends Side Tab">
     <div class="drawer-head">
       <div>
-        <strong>Invite Tab</strong>
-        <div id="drawerMeLabel" style="font-size:0.78rem;color:var(--muted);">Sign in to invite</div>
+        <strong>Friends</strong>
+        <div id="drawerMeLabel" style="font-size:0.78rem;color:var(--muted);">Sign in to manage friends</div>
       </div>
-      <button class="btn small" id="closeInviteDrawerBtn" type="button">✕</button>
+      <button class="btn small" id="closeFriendsDrawerBtn" type="button">✕</button>
     </div>
 
     <div style="display:flex;gap:0.45rem;">
@@ -314,21 +309,8 @@
       <button class="btn primary small" id="addFriendBtn" type="button">Add</button>
     </div>
 
-    <div style="overflow-y:auto;flex:1;">
-      <table class="invite-table">
-        <thead>
-          <tr>
-            <th>Friend</th>
-            <th>Shadow Potato</th>
-            <th>F1</th>
-          </tr>
-        </thead>
-        <tbody id="inviteRowsBody">
-          <tr>
-            <td colspan="3" style="color:var(--muted);text-align:center;">Sign in and add friends.</td>
-          </tr>
-        </tbody>
-      </table>
+    <div class="friends-list" id="friendsListBody">
+      <div style="color:var(--muted);text-align:center;font-size:0.86rem;padding:1rem 0;">Sign in and add friends.</div>
     </div>
   </aside>
 
@@ -358,14 +340,14 @@
     const signUpBtn = document.getElementById("signUpBtn");
     const signOutBtn = document.getElementById("signOutBtn");
 
-    const inviteDrawer = document.getElementById("inviteDrawer");
+    const friendsDrawer = document.getElementById("friendsDrawer");
     const sideBackdrop = document.getElementById("sideBackdrop");
-    const openInviteDrawerBtn = document.getElementById("openInviteDrawerBtn");
-    const closeInviteDrawerBtn = document.getElementById("closeInviteDrawerBtn");
+    const openFriendsDrawerBtn = document.getElementById("openFriendsDrawerBtn");
+    const closeFriendsDrawerBtn = document.getElementById("closeFriendsDrawerBtn");
     const drawerMeLabel = document.getElementById("drawerMeLabel");
     const friendInput = document.getElementById("friendInput");
     const addFriendBtn = document.getElementById("addFriendBtn");
-    const inviteRowsBody = document.getElementById("inviteRowsBody");
+    const friendsListBody = document.getElementById("friendsListBody");
 
     const inviteToast = document.getElementById("inviteToast");
     const inviteAcceptLink = document.getElementById("inviteAcceptLink");
@@ -375,13 +357,8 @@
     let inviteChannel = null;
 
     function setDrawerOpen(open) {
-      inviteDrawer.classList.toggle("open", open);
+      friendsDrawer.classList.toggle("open", open);
       sideBackdrop.classList.toggle("open", open);
-    }
-
-    function makeRoomCode() {
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      return Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
     }
 
     function showInvitePopup(fromUser, gameName, room, href) {
@@ -392,70 +369,21 @@
       inviteToast.classList.add("show");
     }
 
-    function renderInviteRows(friends) {
-      drawerMeLabel.textContent = myProfile ? `Signed in as @${myProfile.username}` : "Guest (sign in to send)";
+    function renderFriendsList(friends) {
+      drawerMeLabel.textContent = myProfile ? `Signed in as @${myProfile.username}` : "Guest (sign in to add friends)";
       if (!friends || !friends.length) {
-        inviteRowsBody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);text-align:center;">No friends yet.</td></tr>`;
+        friendsListBody.innerHTML = `<div style="color:var(--muted);text-align:center;font-size:0.86rem;padding:1rem 0;">No friends yet.</div>`;
         return;
       }
-      inviteRowsBody.innerHTML = "";
+      friendsListBody.innerHTML = "";
       friends.forEach((friendName) => {
-        const tr = document.createElement("tr");
-
-        const nameTd = document.createElement("td");
-        nameTd.textContent = `@${friendName}`;
-
-        const potatoTd = document.createElement("td");
-        const potatoBtn = document.createElement("button");
-        potatoBtn.type = "button";
-        potatoBtn.className = "btn primary small";
-        potatoBtn.textContent = "Invite";
-        potatoBtn.addEventListener("click", () => sendGameInvite(friendName, "Shadow Potato", "./Fight.html"));
-        potatoTd.appendChild(potatoBtn);
-
-        const f1Td = document.createElement("td");
-        const f1Btn = document.createElement("button");
-        f1Btn.type = "button";
-        f1Btn.className = "btn f1-inv small";
-        f1Btn.textContent = "Invite";
-        f1Btn.addEventListener("click", () => sendGameInvite(friendName, "F1", "./F1.html"));
-        f1Td.appendChild(f1Btn);
-
-        tr.append(nameTd, potatoTd, f1Td);
-        inviteRowsBody.appendChild(tr);
+        const item = document.createElement("div");
+        item.className = "friend-item";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = `@${friendName}`;
+        item.appendChild(nameSpan);
+        friendsListBody.appendChild(item);
       });
-    }
-
-    async function sendGameInvite(friendUsername, gameName, gameFile) {
-      if (!myProfile) return alert("Sign in first via Account.");
-      const room = makeRoomCode();
-      const url = new URL(gameFile, window.location.href);
-      url.searchParams.set("room", room);
-      url.searchParams.set("from", myProfile.username);
-      url.searchParams.set("to", friendUsername);
-
-      if (sb) {
-        const { error } = await sb.from("invites").insert({
-          from_username: myProfile.username,
-          to_username: friendUsername,
-          room,
-          href: `${url.pathname}${url.search}`
-        });
-        if (error) return alert(error.message);
-      }
-
-      if (channel) {
-        channel.postMessage({
-          from: myProfile.username,
-          to: friendUsername,
-          game: gameName,
-          room,
-          href: url.toString()
-        });
-      }
-
-      setDrawerOpen(false);
-      window.location.href = url.toString();
     }
 
     function subscribeToInvites(username) {
@@ -482,20 +410,20 @@
     }
 
     async function loadFriends() {
-      if (!sb || !myProfile) return renderInviteRows([]);
+      if (!sb || !myProfile) return renderFriendsList([]);
       const { data, error } = await sb
         .from("friendships")
         .select("friend:profiles!friendships_friend_id_fkey(username)")
         .eq("user_id", myProfile.id);
       if (error) return console.error(error);
       const names = (data || []).map((r) => r.friend?.username).filter(Boolean);
-      renderInviteRows(names);
+      renderFriendsList(names);
     }
 
     async function refreshSession() {
       if (!sb) {
         userLabel.textContent = "Guest (add Supabase keys)";
-        renderInviteRows([]);
+        renderFriendsList([]);
         return;
       }
 
@@ -505,7 +433,7 @@
         if (inviteChannel) { sb.removeChannel(inviteChannel); inviteChannel = null; }
         userLabel.textContent = "Guest";
         signOutBtn.style.display = "none";
-        renderInviteRows([]);
+        renderFriendsList([]);
         return;
       }
 
@@ -513,7 +441,7 @@
         .from("profiles")
         .select("id, username, scores")
         .eq("id", session.user.id)
-        .single();
+        .maybeSingle();
 
       myProfile = prof || null;
       userLabel.textContent = prof ? `Signed in as @${prof.username}` : session.user.email;
@@ -539,8 +467,8 @@
     }
 
     openAccountBtn.addEventListener("click", () => authCard.classList.toggle("open"));
-    openInviteDrawerBtn.addEventListener("click", () => setDrawerOpen(true));
-    closeInviteDrawerBtn.addEventListener("click", () => setDrawerOpen(false));
+    openFriendsDrawerBtn.addEventListener("click", () => setDrawerOpen(true));
+    closeFriendsDrawerBtn.addEventListener("click", () => setDrawerOpen(false));
     sideBackdrop.addEventListener("click", () => setDrawerOpen(false));
     inviteDismissBtn.addEventListener("click", () => inviteToast.classList.remove("show"));
 
