@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v45</title>
+<title>F1 Cockpit 3D GP v46</title>
 <style>
   * {
     box-sizing: border-box;
@@ -686,6 +686,8 @@ let lastLeader = null; // 'player' or 'bot'
 let playerBoostTimer = 0;
 let botBoostTimer = 0;
 let playerNosTimer = 0;
+let nosBonusKmh = 0;
+let nosEmptyP2Kmh = 0;
 let driftHoldTimer = 0;
 let driftActiveTimer = 0;
 let driftDir = 0;
@@ -771,6 +773,8 @@ function resetCarsOnly() {
   playerBoostTimer = 0;
   botBoostTimer = 0;
   playerNosTimer = 0;
+  nosBonusKmh = 0;
+  nosEmptyP2Kmh = 0;
   driftHoldTimer = 0;
   driftActiveTimer = 0;
   driftDir = 0;
@@ -844,11 +848,16 @@ function updatePlayer(dt) {
 
   const distBot = Math.hypot(bot.x - player.x, bot.y - player.y);
   const wasDrsActive = player.drsActive;
-  if (input.drs && player.drsCharge > 0.1) {
+  const nosTankEmpty = player.drsCharge <= 0.1;
+  const nosActsAsGas = input.drs && nosTankEmpty;
+
+  if (input.drs && !nosTankEmpty) {
     player.drsActive = true;
     player.drsCharge = Math.max(0, player.drsCharge - (100 / 3.0) * dt); // 100 -> 0 in 3.0s
     playerNosTimer = Math.max(playerNosTimer, 0.25);
     playerNosCooldown = 2.0;
+    nosBonusKmh += 5 * dt; // +5 km/h per second of NOS use
+    nosEmptyP2Kmh = 0;
   } else {
     player.drsActive = false;
     playerNosTimer = Math.max(0, playerNosTimer - dt);
@@ -859,6 +868,9 @@ function updatePlayer(dt) {
       player.drsCharge = Math.min(100, player.drsCharge + 28 * dt);
     } else {
       player.drsCharge = Math.min(100, player.drsCharge + 9 * dt);
+    }
+    if (!nosActsAsGas) {
+      nosBonusKmh = Math.max(0, nosBonusKmh - 12 * dt);
     }
   }
 
@@ -917,8 +929,19 @@ function updatePlayer(dt) {
   const overtake400 = 400 * kmhUnit;
   const nos410 = 410 * kmhUnit;
   let playerCap = base350;
-  if (playerNosTimer > 0) {
-    playerCap = nos410; // NOS boosts to 410 km/h for 5s
+
+  if (player.drsActive) {
+    playerCap = Math.max(nos410, base350 + nosBonusKmh);
+  } else if (nosActsAsGas) {
+    if (playerIsPos2) {
+      nosEmptyP2Kmh += 2 * dt; // +2 km/h per second when tank is empty and P2
+      playerCap = (380 + nosEmptyP2Kmh) * kmhUnit;
+    } else {
+      nosEmptyP2Kmh = 0;
+      playerCap = base350; // reduce to 350 km/h when tank is empty and P1
+    }
+  } else if (playerNosTimer > 0) {
+    playerCap = Math.max(nos410, base350 + nosBonusKmh);
   } else if (playerBoostTimer > 0) {
     playerCap = overtake400; // overtaker gets 400 km/h for 5s
   } else if (botBoostTimer > 0) {
@@ -927,14 +950,14 @@ function updatePlayer(dt) {
     playerCap = base350 + playerCatchBonus; // +2 km/h per second while behind
   }
   const topSpd = playerCap;
-  const speedRatio = Math.max(0, player.speed / topSpd);
+  const speedRatio = Math.max(0, player.speed / Math.max(1, topSpd));
   player.braking = false;
 
   // Road friction inversely proportional to speed (faster = less friction, slower = more friction)
   const speedKmh = Math.max(15, (Math.abs(player.speed) / player.maxSpeed) * 330);
   const roadFriction = Math.max(0.06, Math.min(1.4, 140 / speedKmh));
 
-  if (input.gas || playerNosTimer > 0) {
+  if (input.gas || playerNosTimer > 0 || nosActsAsGas) {
     const gearFactor = speedRatio < 0.25 ? 1.35 : (speedRatio < 0.7 ? 1.12 : 0.92);
     const accelThrust = 460 * gearFactor;
     const nosMultiplier = playerNosTimer > 0 ? 2.1 : 1.0;
