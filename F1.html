@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v37</title>
+<title>F1 Cockpit 3D GP v38</title>
 <style>
   * {
     box-sizing: border-box;
@@ -1342,7 +1342,7 @@ function drawComicBox(botX, botY, ch, sh, nx, ny, along0, along1, across0, acros
   }
 }
 
-// Solid, filled 3D sedan rival (backface-culled boxes, painter-sorted, zero hollow faces)
+// Simple solid 3D box rival (color of Player 2's chosen car, or yellow for bot)
 function drawYellowSedanRival(cosH, sinH, horizonY, focal) {
   const dx = bot.x - player.x;
   const dy = bot.y - player.y;
@@ -1356,57 +1356,18 @@ function drawYellowSedanRival(cosH, sinH, horizonY, focal) {
   const body = (typeof raceMode !== 'undefined' && raceMode === 'player' && typeof CARS !== 'undefined' && CARS[p2CarIdx])
     ? CARS[p2CarIdx].body
     : '#ffd600';
-  const roof = (typeof raceMode !== 'undefined' && raceMode === 'player' && typeof CARS !== 'undefined' && CARS[p2CarIdx])
-    ? CARS[p2CarIdx].accent
-    : '#ffe57f';
-  const inkW = Math.max(1.2, Math.min(2.4, (focal / fwd) * 0.75));
-  const shadeSide = '#1f2937';
-  const darkSide = '#111827';
-  const glass = '#1e3a5f';
-  const glassDark = '#152a45';
+  const inkW = Math.max(1.2, Math.min(2.6, (focal / fwd) * 0.8));
 
-  // Ground contact shadow
   function sPt(a, s, z) {
     return toCam(bot.x + ch * a + nx * s, bot.y + sh * a + ny * s, z, cosH, sinH);
   }
-  fillQuadCam(sPt(-54, 38, 0.4), sPt(-54, -38, 0.4), sPt(54, -38, 0.4), sPt(54, 38, 0.4), horizonY, focal, 'rgba(0,0,0,0.55)');
 
-  // 4 solid tires tucked inside the body width
-  const tireColors = { front: '#111827', back: '#111827', left: '#1f2937', right: '#1f2937', top: '#374151' };
-  drawComicBox(bot.x, bot.y, ch, sh, nx, ny, -40, -22, 24, 34, 0, 16, tireColors, cosH, sinH, horizonY, focal, inkW * 0.7);
-  drawComicBox(bot.x, bot.y, ch, sh, nx, ny, -40, -22, -34, -24, 0, 16, tireColors, cosH, sinH, horizonY, focal, inkW * 0.7);
-  drawComicBox(bot.x, bot.y, ch, sh, nx, ny, 22, 40, 24, 34, 0, 16, tireColors, cosH, sinH, horizonY, focal, inkW * 0.7);
-  drawComicBox(bot.x, bot.y, ch, sh, nx, ny, 22, 40, -34, -24, 0, 16, tireColors, cosH, sinH, horizonY, focal, inkW * 0.7);
+  // Ground shadow
+  fillQuadCam(sPt(-50, 34, 0.4), sPt(-50, -34, 0.4), sPt(50, -34, 0.4), sPt(50, 34, 0.4), horizonY, focal, 'rgba(0,0,0,0.5)');
 
-  // Main lower sedan body (solid, closed box from bumper to bumper)
-  const lowerColors = {
-    front: body,
-    back: body,
-    left: body,
-    right: body,
-    top: body
-  };
-  drawComicBox(bot.x, bot.y, ch, sh, nx, ny, -50, 50, -33, 33, 7, 25, lowerColors, cosH, sinH, horizonY, focal, inkW);
-
-  // Upper sedan cabin (set back slightly for hood + trunk proportions)
-  const cabinColors = {
-    front: glass,
-    back: glassDark,
-    left: glass,
-    right: glassDark,
-    top: roof
-  };
-  drawComicBox(bot.x, bot.y, ch, sh, nx, ny, -30, 18, -26, 26, 25, 42, cabinColors, cosH, sinH, horizonY, focal, inkW);
-
-  // Rear taillights & front headlights (only drawn on the visible bumper)
-  const tlColor = bot.braking ? '#ff1744' : '#c62828';
-  fillQuadCam(sPt(-50.6, 13, 13), sPt(-50.6, 29, 13), sPt(-50.6, 29, 20), sPt(-50.6, 13, 20), horizonY, focal, tlColor, '#090b0f');
-  fillQuadCam(sPt(-50.6, -29, 13), sPt(-50.6, -13, 13), sPt(-50.6, -13, 20), sPt(-50.6, -29, 20), horizonY, focal, tlColor, '#090b0f');
-  // License plate strip
-  fillQuadCam(sPt(-50.6, -9, 10), sPt(-50.6, 9, 10), sPt(-50.6, 9, 15), sPt(-50.6, -9, 15), horizonY, focal, '#eceff1', '#090b0f');
-  // Headlights on front bumper
-  fillQuadCam(sPt(50.6, 14, 14), sPt(50.6, 29, 14), sPt(50.6, 29, 20), sPt(50.6, 14, 20), horizonY, focal, '#fff59d', '#090b0f');
-  fillQuadCam(sPt(50.6, -29, 14), sPt(50.6, -14, 14), sPt(50.6, -14, 20), sPt(50.6, -29, 20), horizonY, focal, '#fff59d', '#090b0f');
+  // Single solid box
+  const boxColors = { front: body, back: body, left: body, right: body, top: body };
+  drawComicBox(bot.x, bot.y, ch, sh, nx, ny, -48, 48, -30, 30, 0, 36, boxColors, cosH, sinH, horizonY, focal, inkW);
 }
 
 function drawStartFinishBillboard(cosH, sinH, horizonY, focal) {
