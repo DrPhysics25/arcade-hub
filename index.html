@@ -21,13 +21,10 @@
       --accent-g: #e94560;
       --accent-h: #ff9f1c;
       --accent-i: #a855f7;
+      --ok: #22c55e;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       min-height: 100vh;
@@ -40,293 +37,161 @@
         radial-gradient(circle at 85% 85%, rgba(168, 85, 247, 0.12), transparent 50%),
         var(--bg);
       color: var(--text);
+      padding: 1.5rem 1.25rem 3rem;
+    }
+
+    .container { width: 100%; max-width: 1240px; margin: 0 auto; }
+
+    .topbar {
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 2rem 1.25rem;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 1240px;
-    }
-
-    header {
-      text-align: center;
-      margin-bottom: 2.25rem;
-    }
-
-    .badge {
-      display: inline-block;
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--accent-a);
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      padding: 0.3rem 0.75rem;
-      border-radius: 999px;
-      margin-bottom: 0.85rem;
-    }
-
-    h1 {
-      font-size: clamp(2rem, 5vw, 3rem);
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 0.5rem;
-    }
-
-    p.subtitle {
-      color: var(--muted);
-      font-size: 1rem;
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 1.4rem;
-    }
-
-    .card {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      text-decoration: none;
-      color: inherit;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 1.5rem;
-      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
-    }
-
-    .card:hover,
-    .card:focus-visible {
-      transform: translateY(-4px);
-      background: var(--panel-hover);
-      outline: none;
-    }
-
-    .card.parabola:hover,
-    .card.parabola:focus-visible {
-      border-color: var(--accent-a);
-      box-shadow: 0 14px 32px rgba(56, 189, 248, 0.16);
-    }
-
-    .card.racer:hover,
-    .card.racer:focus-visible {
-      border-color: var(--accent-b);
-      box-shadow: 0 14px 32px rgba(250, 204, 21, 0.15);
-    }
-
-    .card.chaos:hover,
-    .card.chaos:focus-visible {
-      border-color: var(--accent-c);
-      box-shadow: 0 14px 32px rgba(244, 63, 94, 0.16);
-    }
-
-    .card.walldodge:hover,
-    .card.walldodge:focus-visible {
-      border-color: var(--accent-d);
-      box-shadow: 0 14px 32px rgba(0, 245, 212, 0.16);
-    }
-
-    .card.ghost:hover,
-    .card.ghost:focus-visible {
-      border-color: var(--accent-e);
-      box-shadow: 0 14px 32px rgba(0, 240, 255, 0.16);
-    }
-
-    .card.pixelbros:hover,
-    .card.pixelbros:focus-visible {
-      border-color: var(--accent-f);
-      box-shadow: 0 14px 32px rgba(255, 82, 82, 0.16);
-    }
-
-    .card.fight:hover,
-    .card.fight:focus-visible {
-      border-color: var(--accent-g);
-      box-shadow: 0 14px 32px rgba(233, 69, 96, 0.16);
-    }
-
-    .card.recoil:hover,
-    .card.recoil:focus-visible {
-      border-color: var(--accent-h);
-      box-shadow: 0 14px 32px rgba(255, 159, 28, 0.16);
-    }
-
-    .card.f1:hover,
-    .card.f1:focus-visible {
-      border-color: var(--accent-i);
-      box-shadow: 0 14px 32px rgba(168, 85, 247, 0.16);
-    }
-
-    .top-row {
-      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 1.1rem;
-    }
-
-    .icon-box {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      display: grid;
-      place-items: center;
-      font-size: 1.6rem;
-      font-weight: 700;
-    }
-
-    .parabola .icon-box {
-      background: rgba(56, 189, 248, 0.14);
-      color: var(--accent-a);
-    }
-
-    .racer .icon-box {
-      background: rgba(250, 204, 21, 0.14);
-      color: var(--accent-b);
-    }
-
-    .chaos .icon-box {
-      background: rgba(244, 63, 94, 0.14);
-      color: var(--accent-c);
-    }
-
-    .walldodge .icon-box {
-      background: rgba(0, 245, 212, 0.14);
-      color: var(--accent-d);
-    }
-
-    .ghost .icon-box {
-      background: rgba(0, 240, 255, 0.14);
-      color: var(--accent-e);
-    }
-
-    .pixelbros .icon-box {
-      background: rgba(255, 82, 82, 0.14);
-      color: var(--accent-f);
-    }
-
-    .fight .icon-box {
-      background: rgba(233, 69, 96, 0.14);
-      color: var(--accent-g);
-    }
-
-    .recoil .icon-box {
-      background: rgba(255, 159, 28, 0.14);
-      color: var(--accent-h);
-    }
-
-    .f1 .icon-box {
-      background: rgba(168, 85, 247, 0.14);
-      color: var(--accent-i);
-    }
-
-    .key-hint {
-      font-size: 0.78rem;
-      color: var(--muted);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.25rem 0.55rem;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-
-    .card h2 {
-      font-size: 1.28rem;
-      margin-bottom: 0.5rem;
-    }
-
-    .card p {
-      color: var(--muted);
-      font-size: 0.92rem;
-      line-height: 1.5;
-      margin-bottom: 1.5rem;
-    }
-
-    .play-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.45rem;
-      width: 100%;
-      padding: 0.8rem 1rem;
-      border-radius: 12px;
-      font-weight: 700;
-      font-size: 0.92rem;
-      transition: filter 0.15s ease;
-    }
-
-    .parabola .play-btn {
-      background: var(--accent-a);
-      color: #06131d;
-    }
-
-    .racer .play-btn {
-      background: var(--accent-b);
-      color: #1c1603;
-    }
-
-    .chaos .play-btn {
-      background: var(--accent-c);
-      color: #fff1f2;
-    }
-
-    .walldodge .play-btn {
-      background: var(--accent-d);
-      color: #041916;
-    }
-
-    .ghost .play-btn {
-      background: var(--accent-e);
-      color: #04161a;
-    }
-
-    .pixelbros .play-btn {
-      background: var(--accent-f);
-      color: #fff5f5;
-    }
-
-    .fight .play-btn {
-      background: var(--accent-g);
-      color: #fff1f4;
-    }
-
-    .recoil .play-btn {
-      background: var(--accent-h);
-      color: #1d1203;
-    }
-
-    .f1 .play-btn {
-      background: var(--accent-i);
-      color: #faf5ff;
-    }
-
-    .card:hover .play-btn {
-      filter: brightness(1.06);
-    }
-
-    footer {
-      margin-top: 2rem;
-      text-align: center;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    footer kbd {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.15rem 0.45rem;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      border-radius: 16px;
+      padding: 0.85rem 1.1rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .user-pill { display: flex; align-items: center; gap: 0.6rem; font-size: 0.92rem; }
+    .dot { width: 9px; height: 9px; border-radius: 999px; background: var(--ok); }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+
+    input, button.btn {
+      font-family: inherit;
+      font-size: 0.88rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 0.52rem 0.78rem;
       color: var(--text);
+      background: #0d121c;
     }
+    button.btn { cursor: pointer; font-weight: 700; background: #1c273d; }
+    button.btn.primary { background: var(--accent-g); border-color: transparent; color: #fff; }
+    button.btn.small { padding: 0.35rem 0.65rem; font-size: 0.8rem; }
+
+    .social-panel {
+      display: none;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1rem 1.15rem;
+      margin-bottom: 1.75rem;
+    }
+    .social-panel.open { display: block; }
+    .social-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.65rem; }
+    .friends-list { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.85rem; }
+    .friend-chip {
+      display: flex; align-items: center; gap: 0.5rem;
+      background: #0d121c; border: 1px solid var(--border);
+      border-radius: 999px; padding: 0.35rem 0.75rem; font-size: 0.85rem;
+    }
+
+    .invite-toast {
+      display: none;
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 50;
+      max-width: 340px;
+      background: #141c2e;
+      border: 1px solid var(--accent-g);
+      border-radius: 14px;
+      padding: 0.9rem 1rem;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    }
+    .invite-toast.show { display: block; }
+
+    header { text-align: center; margin-bottom: 2rem; }
+    .badge {
+      display: inline-block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--accent-a); background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3); padding: 0.3rem 0.75rem; border-radius: 999px;
+      margin-bottom: 0.75rem;
+    }
+    h1 { font-size: clamp(2rem, 5vw, 3rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.4rem; }
+    p.subtitle { color: var(--muted); font-size: 1rem; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.4rem; }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between; text-decoration: none;
+      color: inherit; background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+      padding: 1.5rem; transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+    .card:hover, .card:focus-visible { transform: translateY(-4px); background: var(--panel-hover); outline: none; }
+    .top-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.1rem; }
+    .icon-box { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 1.6rem; font-weight: 700; }
+    .key-hint { font-size: 0.78rem; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 0.25rem 0.55rem; font-family: ui-monospace, monospace; }
+    .card h2 { font-size: 1.28rem; margin-bottom: 0.5rem; }
+    .card p { color: var(--muted); font-size: 0.92rem; line-height: 1.5; margin-bottom: 1.5rem; }
+    .play-btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; padding: 0.8rem 1rem; border-radius: 12px; font-weight: 700; font-size: 0.92rem; }
+
+    .parabola .icon-box { background: rgba(56,189,248,.14); color: var(--accent-a); }
+    .parabola .play-btn { background: var(--accent-a); color: #06131d; }
+    .parabola:hover { border-color: var(--accent-a); }
+
+    .racer .icon-box { background: rgba(250,204,21,.14); color: var(--accent-b); }
+    .racer .play-btn { background: var(--accent-b); color: #1c1603; }
+    .racer:hover { border-color: var(--accent-b); }
+
+    .chaos .icon-box { background: rgba(244,63,94,.14); color: var(--accent-c); }
+    .chaos .play-btn { background: var(--accent-c); color: #fff1f2; }
+    .chaos:hover { border-color: var(--accent-c); }
+
+    .walldodge .icon-box { background: rgba(0,245,212,.14); color: var(--accent-d); }
+    .walldodge .play-btn { background: var(--accent-d); color: #041916; }
+    .walldodge:hover { border-color: var(--accent-d); }
+
+    .ghost .icon-box { background: rgba(0,240,255,.14); color: var(--accent-e); }
+    .ghost .play-btn { background: var(--accent-e); color: #04161a; }
+    .ghost:hover { border-color: var(--accent-e); }
+
+    .pixelbros .icon-box { background: rgba(255,82,82,.14); color: var(--accent-f); }
+    .pixelbros .play-btn { background: var(--accent-f); color: #fff5f5; }
+    .pixelbros:hover { border-color: var(--accent-f); }
+
+    .fight .icon-box { background: rgba(233,69,96,.14); color: var(--accent-g); }
+    .fight .play-btn { background: var(--accent-g); color: #fff1f4; }
+    .fight:hover { border-color: var(--accent-g); }
+
+    .recoil .icon-box { background: rgba(255,159,28,.14); color: var(--accent-h); }
+    .recoil .play-btn { background: var(--accent-h); color: #1d1203; }
+    .recoil:hover { border-color: var(--accent-h); }
+
+    .f1 .icon-box { background: rgba(168,85,247,.14); color: var(--accent-i); }
+    .f1 .play-btn { background: var(--accent-i); color: #faf5ff; }
+    .f1:hover { border-color: var(--accent-i); }
+
+    footer { margin-top: 2rem; text-align: center; font-size: 0.85rem; color: var(--muted); }
+    footer kbd { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 0.15rem 0.45rem; color: var(--text); }
   </style>
 </head>
 <body>
   <main class="container">
+    <div class="topbar">
+      <div class="user-pill">
+        <span class="dot"></span>
+        <span id="userLabel">Guest</span>
+      </div>
+      <div class="controls" id="authControls">
+        <input id="usernameInput" placeholder="Username (e.g. DrPhysics25)" maxlength="24" />
+        <button class="btn primary" id="signInBtn" type="button">Sign In</button>
+        <button class="btn" id="toggleFriendsBtn" type="button" style="display:none;">Friends (0)</button>
+        <button class="btn" id="signOutBtn" type="button" style="display:none;">Sign Out</button>
+      </div>
+    </div>
+
+    <section class="social-panel" id="socialPanel" aria-label="Friends and invites">
+      <strong>Friends List</strong> (local browser storage + same-device tab invites)
+      <div class="social-row">
+        <input id="friendInput" placeholder="Add friend username" maxlength="24" />
+        <button class="btn primary" id="addFriendBtn" type="button">Add Friend</button>
+      </div>
+      <div class="friends-list" id="friendsList"></div>
+    </section>
+
     <header>
       <div class="badge">HTML5 Arcade</div>
       <h1>Choose Your Game</h1>
@@ -335,141 +200,208 @@
 
     <section class="grid" aria-label="Game selection">
       <a class="card parabola" href="./Parabola.html" id="game-parabola">
-        <div>
-          <div class="top-row">
-            <div class="icon-box" aria-hidden="true">↗</div>
-            <span class="key-hint">Key: 1</span>
-          </div>
-          <h2>Parabolla projectile</h2>
-          <p>Dial in your launch angle and velocity, account for gravity, and nail the parabolic trajectory.</p>
-        </div>
+        <div><div class="top-row"><div class="icon-box">↗</div><span class="key-hint">Key: 1</span></div><h2>Parabolla projectile</h2><p>Dial in your launch angle and velocity, account for gravity, and nail the parabolic trajectory.</p></div>
         <span class="play-btn">Launch Parabolla projectile →</span>
       </a>
-
       <a class="card racer" href="./Racer.html" id="game-racer">
-        <div>
-          <div class="top-row">
-            <div class="icon-box" aria-hidden="true">🍌</div>
-            <span class="key-hint">Key: 2</span>
-          </div>
-          <h2>Kris, get the banana!</h2>
-          <p>Stay sharp, dodge obstacles, and grab that potassium prize before it slips away.</p>
-        </div>
+        <div><div class="top-row"><div class="icon-box">🍌</div><span class="key-hint">Key: 2</span></div><h2>Kris, get the banana!</h2><p>Stay sharp, dodge obstacles, and grab that potassium prize before it slips away.</p></div>
         <span class="play-btn">Launch Kris, get the banana! →</span>
       </a>
-
       <a class="card chaos" href="./Chaos.html" id="game-chaos">
-        <div>
-          <div class="top-row">
-            <div class="icon-box" aria-hidden="true">♞</div>
-            <span class="key-hint">Key: 3</span>
-          </div>
-          <h2>Chaos Gambit</h2>
-          <p>Unpredictable chess tactics where every move can twist the board into pure mayhem.</p>
-        </div>
+        <div><div class="top-row"><div class="icon-box">♞</div><span class="key-hint">Key: 3</span></div><h2>Chaos Gambit</h2><p>Unpredictable chess tactics where every move can twist the board into pure mayhem.</p></div>
         <span class="play-btn">Launch Chaos Gambit →</span>
       </a>
-
       <a class="card walldodge" href="./WallDodge.html" id="game-walldodge">
-        <div>
-          <div class="top-row">
-            <div class="icon-box" aria-hidden="true">⚡</div>
-            <span class="key-hint">Key: 4</span>
-          </div>
-          <h2>Wall Dodge</h2>
-          <p>Bounce wall to wall, time every flap against gravity, and thread the needle past lethal spikes.</p>
-        </div>
+        <div><div class="top-row"><div class="icon-box">⚡</div><span class="key-hint">Key: 4</span></div><h2>Wall Dodge</h2><p>Bounce wall to wall, time every flap against gravity, and thread the needle past lethal spikes.</p></div>
         <span class="play-btn">Launch Wall Dodge →</span>
       </a>
-
       <a class="card ghost" href="./Ghost.html" id="game-ghost">
-        <div>
-          <div class="top-row">
-            <div class="icon-box" aria-hidden="true">◈</div>
-            <span class="key-hint">Key: 5</span>
-          </div>
-          <h2>GHOST LOOP</h2>
-          <p>Choreograph 3-second laser clones, dodge Juggernauts and spikes, and survive escalating waves.</p>
-        </div>
+        <div><div class="top-row"><div class="icon-box">◈</div><span class="key-hint">Key: 5</span></div><h2>GHOST LOOP</h2><p>Choreograph 3-second laser clones, dodge Juggernauts and spikes, and survive escalating waves.</p></div>
         <span class="play-btn">Launch GHOST LOOP →</span>
       </a>
-
       <a class="card pixelbros" href="./SuperPixelBros.html" id="game-pixelbros">
-        <div>
-          <div class="top-row">
-            <div class="icon-box" aria-hidden="true">★</div>
-            <span class="key-hint">Key: 6</span>
-          </div>
-          <h2>Super Pixel Bros</h2>
-          <p>Platform across 20 stages in 5 worlds, grab Mushrooms &amp; Fire Flowers, and reach the flag.</p>
-        </div>
+        <div><div class="top-row"><div class="icon-box">★</div><span class="key-hint">Key: 6</span></div><h2>Super Pixel Bros</h2><p>Platform across 20 stages in 5 worlds, grab Mushrooms &amp; Fire Flowers, and reach the flag.</p></div>
         <span class="play-btn">Launch Super Pixel Bros →</span>
       </a>
-
       <a class="card fight" href="./Fight.html" id="game-fight">
-        <div>
-          <div class="top-row">
-            <div class="icon-box" aria-hidden="true">⚔</div>
-            <span class="key-hint">Key: 7</span>
-          </div>
-          <h2>Shadow Potato</h2>
-          <p>Peer-to-peer silhouette dojo duels with punches, kicks, blocks, and 4-letter room codes.</p>
-        </div>
+        <div><div class="top-row"><div class="icon-box">⚔</div><span class="key-hint">Key: 7</span></div><h2>Shadow Potato</h2><p>Peer-to-peer silhouette dojo duels with punches, kicks, blocks, and 4-letter room codes.</p></div>
         <span class="play-btn">Launch Shadow Potato →</span>
       </a>
-
       <a class="card recoil" href="./Recoil.html" id="game-recoil">
-        <div>
-          <div class="top-row">
-            <div class="icon-box" aria-hidden="true">🚀</div>
-            <span class="key-hint">Key: 8</span>
-          </div>
-          <h2>RECOIL</h2>
-          <p>Blast upward from ISRO HQ to Sagittarius A* using recoil pulses, steering, and Voyager boosts.</p>
-        </div>
+        <div><div class="top-row"><div class="icon-box">🚀</div><span class="key-hint">Key: 8</span></div><h2>RECOIL</h2><p>Blast upward from ISRO HQ to Sagittarius A* using recoil pulses, steering, and Voyager boosts.</p></div>
         <span class="play-btn">Launch RECOIL →</span>
       </a>
-
       <a class="card f1" href="./F1.html" id="game-f1">
-        <div>
-          <div class="top-row">
-            <div class="icon-box" aria-hidden="true">🏎</div>
-            <span class="key-hint">Key: 9</span>
-          </div>
-          <h2>F1</h2>
-          <p>Hit apexes, manage high-speed corners, and chase pole-to-flag pace on the circuit.</p>
-        </div>
+        <div><div class="top-row"><div class="icon-box">🏎</div><span class="key-hint">Key: 9</span></div><h2>F1</h2><p>Hit apexes, manage high-speed corners, and chase pole-to-flag pace on the circuit.</p></div>
         <span class="play-btn">Launch F1 →</span>
       </a>
     </section>
 
     <footer>
-      Tip: Press <kbd>1</kbd>–<kbd>9</kbd> on your keyboard for a quick start.
+      Tip: Press <kbd>1</kbd>–<kbd>9</kbd> on your keyboard for a quick start. Accounts &amp; friends are local-only without a backend.
     </footer>
   </main>
 
+  <div class="invite-toast" id="inviteToast">
+    <div id="inviteText" style="font-size:0.9rem;margin-bottom:0.6rem;"></div>
+    <div style="display:flex;gap:0.4rem;">
+      <a class="btn primary small" id="inviteAcceptLink" href="./Fight.html" style="text-decoration:none;">Join Fight</a>
+      <button class="btn small" id="inviteDismissBtn" type="button">Dismiss</button>
+    </div>
+  </div>
+
   <script>
+    const SESSION_KEY = "arcade_hub_user_v1";
+    const ACCOUNTS_KEY = "arcade_hub_accounts_v1";
+    const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("arcade_hub_invites") : null;
+
+    const userLabel = document.getElementById("userLabel");
+    const usernameInput = document.getElementById("usernameInput");
+    const signInBtn = document.getElementById("signInBtn");
+    const signOutBtn = document.getElementById("signOutBtn");
+    const toggleFriendsBtn = document.getElementById("toggleFriendsBtn");
+    const socialPanel = document.getElementById("socialPanel");
+    const friendInput = document.getElementById("friendInput");
+    const addFriendBtn = document.getElementById("addFriendBtn");
+    const friendsList = document.getElementById("friendsList");
+    const inviteToast = document.getElementById("inviteToast");
+    const inviteText = document.getElementById("inviteText");
+    const inviteAcceptLink = document.getElementById("inviteAcceptLink");
+    const inviteDismissBtn = document.getElementById("inviteDismissBtn");
+
+    function loadAccounts() {
+      try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}"); } catch (_) { return {}; }
+    }
+    function saveAccounts(data) {
+      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(data));
+    }
+    function currentUser() {
+      return localStorage.getItem(SESSION_KEY) || "";
+    }
+    function makeRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      return Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+    }
+
+    function renderAuth() {
+      const me = currentUser();
+      const accounts = loadAccounts();
+      if (me) {
+        if (!accounts[me]) accounts[me] = { friends: [] };
+        saveAccounts(accounts);
+        userLabel.textContent = `Signed in as ${me}`;
+        usernameInput.style.display = "none";
+        signInBtn.style.display = "none";
+        signOutBtn.style.display = "";
+        toggleFriendsBtn.style.display = "";
+        toggleFriendsBtn.textContent = `Friends (${accounts[me].friends.length})`;
+        renderFriends(accounts[me].friends);
+      } else {
+        userLabel.textContent = "Guest";
+        usernameInput.style.display = "";
+        signInBtn.style.display = "";
+        signOutBtn.style.display = "none";
+        toggleFriendsBtn.style.display = "none";
+        socialPanel.classList.remove("open");
+      }
+    }
+
+    function renderFriends(friends) {
+      friendsList.innerHTML = "";
+      if (!friends.length) {
+        friendsList.innerHTML = '<span style="color:var(--muted);font-size:0.85rem;">No friends added yet.</span>';
+        return;
+      }
+      friends.forEach((f) => {
+        const chip = document.createElement("div");
+        chip.className = "friend-chip";
+        chip.innerHTML = `<span>@${f}</span>`;
+        const inv = document.createElement("button");
+        inv.type = "button";
+        inv.className = "btn primary small";
+        inv.textContent = "Invite";
+        inv.addEventListener("click", () => inviteFriend(f));
+        chip.appendChild(inv);
+        friendsList.appendChild(chip);
+      });
+    }
+
+    async function inviteFriend(friend) {
+      const me = currentUser();
+      if (!me) return;
+      const room = makeRoomCode();
+      const url = new URL("./Fight.html", window.location.href);
+      url.searchParams.set("room", room);
+      url.searchParams.set("to", friend);
+      url.searchParams.set("from", me);
+
+      if (channel) {
+        channel.postMessage({ from: me, to: friend, room, href: url.toString() });
+      }
+      try {
+        await navigator.clipboard.writeText(url.toString());
+        alert(`Invite link for @${friend} (room ${room}) copied! Note: remote phones still need the link/code because there is no server.`);
+      } catch (_) {
+        window.location.href = url.toString();
+      }
+    }
+
+    signInBtn.addEventListener("click", () => {
+      const name = usernameInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+      if (!name) return;
+      localStorage.setItem(SESSION_KEY, name);
+      usernameInput.value = "";
+      renderAuth();
+    });
+
+    signOutBtn.addEventListener("click", () => {
+      localStorage.removeItem(SESSION_KEY);
+      renderAuth();
+    });
+
+    toggleFriendsBtn.addEventListener("click", () => {
+      socialPanel.classList.toggle("open");
+    });
+
+    addFriendBtn.addEventListener("click", () => {
+      const me = currentUser();
+      const friend = friendInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+      if (!me || !friend || friend === me) return;
+      const accounts = loadAccounts();
+      accounts[me] = accounts[me] || { friends: [] };
+      if (!accounts[me].friends.includes(friend)) accounts[me].friends.push(friend);
+      saveAccounts(accounts);
+      friendInput.value = "";
+      renderAuth();
+    });
+
+    if (channel) {
+      channel.addEventListener("message", (ev) => {
+        const me = currentUser();
+        const msg = ev.data || {};
+        if (!me || msg.to !== me) return;
+        inviteText.textContent = `@${msg.from} invited you to Shadow Potato (Room ${msg.room}).`;
+        inviteAcceptLink.href = msg.href;
+        inviteToast.classList.add("show");
+      });
+    }
+
+    inviteDismissBtn.addEventListener("click", () => inviteToast.classList.remove("show"));
+
     document.addEventListener("keydown", (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       const tag = event.target.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA") return;
-
       const routes = {
-        "1": "game-parabola",
-        "2": "game-racer",
-        "3": "game-chaos",
-        "4": "game-walldodge",
-        "5": "game-ghost",
-        "6": "game-pixelbros",
-        "7": "game-fight",
-        "8": "game-recoil",
-        "9": "game-f1"
+        "1": "game-parabola", "2": "game-racer", "3": "game-chaos",
+        "4": "game-walldodge", "5": "game-ghost", "6": "game-pixelbros",
+        "7": "game-fight", "8": "game-recoil", "9": "game-f1"
       };
       const id = routes[event.key];
-      if (id) {
-        window.location.href = document.getElementById(id).href;
-      }
+      if (id) window.location.href = document.getElementById(id).href;
     });
+
+    renderAuth();
   </script>
 </body>
 </html>
