@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v35</title>
+<title>F1 Cockpit 3D GP v36</title>
 <style>
   * {
     box-sizing: border-box;
@@ -291,11 +291,41 @@
     background: #101622; color: #ffd600; font-size: 18px; font-weight: 900;
     letter-spacing: 4px; text-transform: uppercase; width: 130px; text-align: center;
   }
-  .lobby-status { font-size: 13px; color: #00e676; min-height: 20px; margin-bottom: 10px; font-weight: 700; }
+  #lobby-status { font-size: 13px; color: #00e676; min-height: 20px; margin-bottom: 10px; font-weight: 700; }
+  #rotate-lock {
+    position: fixed;
+    inset: 0;
+    background: #080b0f;
+    color: #fff;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    z-index: 9999;
+  }
+  #rotate-lock h2 {
+    font-size: 24px;
+    font-weight: 900;
+    color: #ffd600;
+    margin-bottom: 8px;
+  }
+  #rotate-lock p {
+    font-size: 14px;
+    color: #cfd8dc;
+    max-width: 280px;
+  }
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
+
+<div id="rotate-lock">
+  <div style="font-size:46px;margin-bottom:10px;">📱↻</div>
+  <h2>ROTATE TO LANDSCAPE</h2>
+  <p>Gameplay is locked in portrait mode. Turn your phone sideways to continue.</p>
+</div>
 
 <canvas id="gameCanvas"></canvas>
 <div id="speed-lines"></div>
@@ -1886,7 +1916,39 @@ function loop(now) {
   renderCockpitScene();
   drawMinimap();
   updateHUD();
-  requestAnimationFrame(loop);
+  function isLandscapeMode() {
+  if (window.screen && window.screen.orientation && typeof window.screen.orientation.type === 'string') {
+    return window.screen.orientation.type.startsWith('landscape');
+  }
+  return window.innerWidth >= window.innerHeight;
+}
+
+let prevStateBeforeRotate = null;
+function syncOrientationLock() {
+  const lockEl = document.getElementById('rotate-lock');
+  const landscape = isLandscapeMode();
+  if (!landscape) {
+    lockEl.style.display = 'flex';
+    if (gameState === 'racing' || gameState === 'countdown') {
+      prevStateBeforeRotate = gameState;
+      gameState = 'paused_rotate';
+    }
+  } else {
+    lockEl.style.display = 'none';
+    if (gameState === 'paused_rotate' && prevStateBeforeRotate) {
+      gameState = prevStateBeforeRotate;
+      prevStateBeforeRotate = null;
+    }
+  }
+}
+window.addEventListener('resize', syncOrientationLock);
+window.addEventListener('orientationchange', syncOrientationLock);
+if (window.screen && window.screen.orientation) {
+  window.screen.orientation.addEventListener('change', syncOrientationLock);
+}
+syncOrientationLock();
+
+requestAnimationFrame(loop);
 }
 const CARS = [
   { name: 'Maruti Alto K10 · White', body: '#f5f7fa', accent: '#37474f', glass: '#263847' },
@@ -2083,7 +2145,7 @@ function finalizeHostRoomCode() {
       });
     } catch (e) {}
   }
-});
+}
 
 document.getElementById('btn-join-game').addEventListener('click', () => {
   cleanupPvp();
