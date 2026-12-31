@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v46</title>
+<title>F1 Cockpit 3D GP v47</title>
 <style>
   * {
     box-sizing: border-box;
@@ -402,6 +402,196 @@
 </div>
 
 <script>
+
+// --- Procedural Web Audio Synthesizer (Engine, NOS, Braking, Collision) ---
+const sfx = {
+  ctx: null,
+  ready: false,
+  engineOsc1: null,
+  engineOsc2: null,
+  engineSub: null,
+  engineGain: null,
+  engineFilter: null,
+  nosGain: null,
+  nosFilter: null,
+  brakeGain: null,
+  brakeFilter: null,
+  noiseBuffer: null,
+  lastCollisionTime: 0,
+
+  init() {
+    if (this.ready) {
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return;
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    try {
+      const ctx = new AudioCtx();
+      this.ctx = ctx;
+
+      // Shared white-noise buffer for NOS hiss, tire braking screech, and collision crunch
+      const bufLen = ctx.sampleRate * 1.5;
+      const noiseBuf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+      this.noiseBuffer = noiseBuf;
+
+      // Engine synth (sawtooth + triangle + sub)
+      this.engineFilter = ctx.createBiquadFilter();
+      this.engineFilter.type = 'lowpass';
+      this.engineFilter.frequency.value = 340;
+
+      this.engineGain = ctx.createGain();
+      this.engineGain.gain.value = 0.0001;
+
+      this.engineOsc1 = ctx.createOscillator();
+      this.engineOsc1.type = 'sawtooth';
+      this.engineOsc1.frequency.value = 58;
+
+      this.engineOsc2 = ctx.createOscillator();
+      this.engineOsc2.type = 'triangle';
+      this.engineOsc2.frequency.value = 116;
+
+      this.engineSub = ctx.createOscillator();
+      this.engineSub.type = 'sine';
+      this.engineSub.frequency.value = 36;
+
+      this.engineOsc1.connect(this.engineFilter);
+      this.engineOsc2.connect(this.engineFilter);
+      this.engineSub.connect(this.engineFilter);
+      this.engineFilter.connect(this.engineGain);
+      this.engineGain.connect(ctx.destination);
+
+      this.engineOsc1.start();
+      this.engineOsc2.start();
+      this.engineSub.start();
+
+      // NOS jet/whoosh loop
+      const nosSrc = ctx.createBufferSource();
+      nosSrc.buffer = noiseBuf;
+      nosSrc.loop = true;
+
+      this.nosFilter = ctx.createBiquadFilter();
+      this.nosFilter.type = 'bandpass';
+      this.nosFilter.frequency.value = 1800;
+      this.nosFilter.Q.value = 1.4;
+
+      this.nosGain = ctx.createGain();
+      this.nosGain.gain.value = 0.0001;
+
+      nosSrc.connect(this.nosFilter);
+      this.nosFilter.connect(this.nosGain);
+      this.nosGain.connect(ctx.destination);
+      nosSrc.start();
+
+      // Braking tire screech loop
+      const brakeSrc = ctx.createBufferSource();
+      brakeSrc.buffer = noiseBuf;
+      brakeSrc.loop = true;
+
+      this.brakeFilter = ctx.createBiquadFilter();
+      this.brakeFilter.type = 'bandpass';
+      this.brakeFilter.frequency.value = 1250;
+      this.brakeFilter.Q.value = 6.5;
+
+      this.brakeGain = ctx.createGain();
+      this.brakeGain.gain.value = 0.0001;
+
+      brakeSrc.connect(this.brakeFilter);
+      this.brakeFilter.connect(this.brakeGain);
+      this.brakeGain.connect(ctx.destination);
+      brakeSrc.start();
+
+      this.ready = true;
+    } catch (e) {}
+  },
+
+  playCollision(intensity = 1) {
+    if (!this.ready || !this.ctx || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    if (now - this.lastCollisionTime < 0.07) return;
+    this.lastCollisionTime = now;
+
+    const clamped = Math.max(0.2, Math.min(2.6, intensity));
+    const vol = Math.min(0.45, 0.14 * clamped);
+
+    // Low impact thud
+    const osc = this.ctx.createOscillator();
+    const oGain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(135 * Math.min(1.6, clamped), now);
+    osc.frequency.exponentialRampToValueAtTime(32, now + 0.18);
+    oGain.gain.setValueAtTime(vol, now);
+    oGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+    osc.connect(oGain);
+    oGain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.21);
+
+    // Metallic/crunch noise burst
+    const nSrc = this.ctx.createBufferSource();
+    nSrc.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(920, now);
+    filter.Q.value = 1.1;
+    const nGain = this.ctx.createGain();
+    nGain.gain.setValueAtTime(vol * 0.85, now);
+    nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+    nSrc.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(this.ctx.destination);
+    nSrc.start(now);
+    nSrc.stop(now + 0.17);
+  },
+
+  update(dt) {
+    if (!this.ready || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const activeRace = (gameState === 'racing' || gameState === 'countdown');
+
+    if (!activeRace) {
+      this.engineGain.gain.setTargetAtTime(0.0001, now, 0.08);
+      this.nosGain.gain.setTargetAtTime(0.0001, now, 0.06);
+      this.brakeGain.gain.setTargetAtTime(0.0001, now, 0.06);
+      return;
+    }
+
+    const spdRatio = Math.min(1.4, Math.abs(player.speed) / player.maxSpeed);
+    const throttle = (input.gas || player.drsActive) ? 1 : 0;
+    const rpmNorm = Math.min(1, spdRatio * 0.78 + throttle * 0.25);
+
+    const baseFreq = 52 + rpmNorm * 168 + (player.drsActive ? 34 : 0);
+    this.engineOsc1.frequency.setTargetAtTime(baseFreq, now, 0.04);
+    this.engineOsc2.frequency.setTargetAtTime(baseFreq * 1.98, now, 0.04);
+    this.engineSub.frequency.setTargetAtTime(34 + rpmNorm * 48, now, 0.05);
+    this.engineFilter.frequency.setTargetAtTime(260 + rpmNorm * 1150 + (player.drsActive ? 500 : 0), now, 0.05);
+    const engVol = 0.045 + rpmNorm * 0.065 + throttle * 0.03;
+    this.engineGain.gain.setTargetAtTime(engVol, now, 0.05);
+
+    // NOS sound
+    const nosOn = player.drsActive && gameState === 'racing';
+    this.nosFilter.frequency.setTargetAtTime(1600 + rpmNorm * 1400, now, 0.05);
+    this.nosGain.gain.setTargetAtTime(nosOn ? 0.14 : 0.0001, now, 0.04);
+
+    // Braking sound
+    const brakingOn = gameState === 'racing' && (player.braking || (input.brake && Math.abs(player.speed) > 140)) && Math.abs(player.speed) > 90;
+    const driftBoost = driftActiveTimer > 0 ? 1.35 : 1.0;
+    this.brakeFilter.frequency.setTargetAtTime(980 + spdRatio * 680, now, 0.05);
+    this.brakeGain.gain.setTargetAtTime(brakingOn ? Math.min(0.14, 0.04 + spdRatio * 0.08 * driftBoost) : 0.0001, now, 0.04);
+  }
+};
+
+function unlockAudioOnce() {
+  sfx.init();
+}
+window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
+window.addEventListener('touchstart', unlockAudioOnce, { passive: true });
+window.addEventListener('keydown', unlockAudioOnce, { passive: true });
+
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const mmCanvas = document.getElementById('minimap');
@@ -1027,6 +1217,7 @@ function updatePlayer(dt) {
     if (vDotN > 15) {
       const impact = Math.min(2.2, vDotN / 140);
       spawnSparks(player.x + nrmX * 16, player.y + nrmY * 16, 14, Math.floor(6 + impact * 8), impact);
+      sfx.playCollision(impact);
       camShake = Math.max(camShake, 4.5 * impact);
     }
 
@@ -1100,6 +1291,7 @@ function updatePlayer(dt) {
       const cy = (player.y + bot.y) * 0.5;
       const impact = Math.min(2.6, sepVel / 130);
       spawnSparks(cx, cy, 16, Math.floor(12 + impact * 14), impact);
+      sfx.playCollision(impact * 1.15);
       camShake = Math.max(camShake, 7 * impact);
     }
   }
@@ -2164,6 +2356,7 @@ function loop(now) {
   renderCockpitScene();
   drawMinimap();
   updateHUD();
+  sfx.update(dt);
   function isLandscapeMode() {
   if (window.screen && window.screen.orientation && typeof window.screen.orientation.type === 'string') {
     return window.screen.orientation.type.startsWith('landscape');
