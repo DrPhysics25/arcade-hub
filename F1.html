@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v30</title>
+<title>F1 Cockpit 3D GP v34</title>
 <style>
   * {
     box-sizing: border-box;
@@ -815,7 +815,7 @@ function updatePlayer(dt) {
     }
   }
 
-  const boostBonus = playerBoostTimer > 0 ? 10 * kmhUnit : 0;
+  const boostBonus = playerBoostTimer > 0 ? 18 * kmhUnit : 0;
   const randPlayerBonus = (randomBoostTimer > 0 && randomBoostTarget === 'player') ? 5 * kmhUnit : 0;
   const nosBonus = player.drsActive ? 95 * kmhUnit : 0;
   const topSpd = player.maxSpeed + nosBonus + boostBonus + playerCatchBonus + randPlayerBonus;
@@ -826,18 +826,19 @@ function updatePlayer(dt) {
     const gearFactor = speedRatio < 0.25 ? 1.35 : (speedRatio < 0.7 ? 1.12 : 0.92);
     const accelThrust = 460 * gearFactor;
     const nosMultiplier = player.drsActive ? 2.0 : 1.0;
-    const thrust = accelThrust * nosMultiplier + (playerBoostTimer > 0 ? 120 : 0);
+    const kmhAccelBoost = playerBoostTimer > 0 ? (10 * (player.maxSpeed / 330)) : 0;
+    const thrust = accelThrust * nosMultiplier + kmhAccelBoost;
     player.speed += thrust * dt;
   } else if (input.brake) {
     player.braking = true;
     const decel = player.speed > 0 ? 410 : 230;
     player.speed -= decel * dt;
   } else {
-    const drag = 0.05 * player.speed + 0.00014 * player.speed * Math.abs(player.speed);
+    const drag = 0.22 * player.speed + 0.00038 * player.speed * Math.abs(player.speed);
     player.speed -= drag * dt;
   }
 
-  player.speed -= Math.abs(player.steer) * Math.max(0, player.speed) * 0.055 * dt;
+  player.speed -= Math.abs(player.steer) * Math.max(0, player.speed) * 0.14 * dt;
   player.speed = Math.max(player.maxReverse, Math.min(topSpd, player.speed));
 
   if (Math.abs(player.speed) < 8) player.gear = 'N';
@@ -866,7 +867,7 @@ function updatePlayer(dt) {
   }
 
   if (minD > TRACK_HALF_WIDTH + CURB_WIDTH) {
-    player.speed *= Math.pow(0.97, dt);
+    player.speed *= Math.pow(0.72, dt);
   }
 
   const wallRadius = TRACK_HALF_WIDTH + CURB_WIDTH + GRASS_RUNOFF - 6;
@@ -1060,8 +1061,9 @@ function updateBot(dt) {
   const targetSpd = botTop * cornerCap;
 
   bot.braking = bot.speed > targetSpd + 65;
-  const accelRate = bot.speed < targetSpd ? 2.9 : 4.5;
-  bot.speed += (targetSpd - bot.speed) * Math.min(1, dt * accelRate);
+  const botKmhAccelBoost = botBoostTimer > 0 ? (10 * botKmhUnit) : 0;
+  const accelRate = bot.speed < targetSpd ? (botBoostTimer > 0 ? 4.6 : 2.9) : 4.5;
+  bot.speed += ((targetSpd - bot.speed) * Math.min(1, dt * accelRate)) + botKmhAccelBoost * dt;
 
   bot.vx = Math.cos(bot.heading) * bot.speed;
   bot.vy = Math.sin(bot.heading) * bot.speed;
@@ -1242,7 +1244,60 @@ function drawStadiumBackground(horizonY) {
   }
 }
 
-// Yellow Sedan rival (shaved cube: lower hood, cabin greenhouse, rear trunk, wheels)
+function fillComicQuad(p1, p2, p3, p4, color, lw = 2.6) {
+  if (!p1 || !p2 || !p3 || !p4) return;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(p1.x, p1.y);
+  ctx.lineTo(p2.x, p2.y);
+  ctx.lineTo(p3.x, p3.y);
+  ctx.lineTo(p4.x, p4.y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#090b0f';
+  ctx.lineWidth = lw;
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+}
+
+// Helper to draw a solid, BACKFACE-CULLED low-poly comic box
+// (far-side faces and outlines are completely skipped so you never see through the car!)
+function drawComicBox(botX, botY, ch, sh, nx, ny, along0, along1, across0, across1, z0, z1, colors, cosH, sinH, horizonY, focal, inkW) {
+  function v(a, s, z) {
+    return toCam(botX + ch * a + nx * s, botY + sh * a + ny * s, z, cosH, sinH);
+  }
+  const faces = [
+    // Front (+along)
+    { pts: [v(along1, across0, z0), v(along1, across1, z0), v(along1, across1, z1), v(along1, across0, z1)], color: colors.front },
+    // Back (-along)
+    { pts: [v(along0, across1, z0), v(along0, across0, z0), v(along0, across0, z1), v(along0, across1, z1)], color: colors.back },
+    // Left (+across)
+    { pts: [v(along0, across1, z0), v(along1, across1, z0), v(along1, across1, z1), v(along0, across1, z1)], color: colors.left },
+    // Right (-across)
+    { pts: [v(along1, across0, z0), v(along0, across0, z0), v(along0, across0, z1), v(along1, across0, z1)], color: colors.right },
+    // Top (+z)
+    { pts: [v(along0, across0, z1), v(along1, across0, z1), v(along1, across1, z1), v(along0, across1, z1)], color: colors.top }
+  ];
+  // Compute camera-space signed area to cull backfaces cleanly before drawing
+  const visible = [];
+  for (const f of faces) {
+    if (f.pts[0].fwd <= 4 || f.pts[1].fwd <= 4 || f.pts[2].fwd <= 4 || f.pts[3].fwd <= 4) continue;
+    const p1 = projectCam(f.pts[0], horizonY, focal);
+    const p2 = projectCam(f.pts[1], horizonY, focal);
+    const p3 = projectCam(f.pts[2], horizonY, focal);
+    const p4 = projectCam(f.pts[3], horizonY, focal);
+    const cross = (p2.x - p1.x) * (p3.y - p1.y) - (p2.y - p1.y) * (p3.x - p1.x);
+    if (cross >= 0) continue; // skip far-side / occluded face completely
+    const avgFwd = (f.pts[0].fwd + f.pts[1].fwd + f.pts[2].fwd + f.pts[3].fwd) * 0.25;
+    visible.push({ p1, p2, p3, p4, color: f.color, avgFwd });
+  }
+  visible.sort((a, b) => b.avgFwd - a.avgFwd);
+  for (const f of visible) {
+    fillComicQuad(f.p1, f.p2, f.p3, f.p4, f.color, inkW);
+  }
+}
+
+// Clean, solid 3D rival car (unified chassis + cabin + rear/front faces, zero floating slabs)
 function drawYellowSedanRival(cosH, sinH, horizonY, focal) {
   const dx = bot.x - player.x;
   const dy = bot.y - player.y;
@@ -1253,41 +1308,6 @@ function drawYellowSedanRival(cosH, sinH, horizonY, focal) {
   const sh = Math.sin(bot.heading);
   const nx = -sh, ny = ch;
 
-  function pt(along, across, z) {
-    return project3D(bot.x + ch * along + nx * across, bot.y + sh * along + ny * across, z, cosH, sinH, horizonY, focal);
-  }
-
-  const w = 31;
-  const lenBack = 46;
-  const lenFront = 46;
-
-  // Lower chassis / hood / trunk deck (z = 8..25)
-  const c = {
-    bBL: pt(-lenBack, w, 8),    bBR: pt(-lenBack, -w, 8),
-    bFL: pt(lenFront, w, 8),     bFR: pt(lenFront, -w, 8),
-    tBL: pt(-lenBack, w, 25),   tBR: pt(-lenBack, -w, 25),
-    tFL: pt(lenFront, w, 24),   tFR: pt(lenFront, -w, 24),
-    // Cabin greenhouse (shaved roof)
-    rBL: pt(-24, w * 0.82, 43), rBR: pt(-24, -w * 0.82, 43),
-    rFL: pt(12, w * 0.78, 43),  rFR: pt(12, -w * 0.78, 43),
-    // Windshield base & rear glass base
-    wFL: pt(24, w * 0.88, 25),  wFR: pt(24, -w * 0.88, 25),
-    wBL: pt(-36, w * 0.88, 25), wBR: pt(-36, -w * 0.88, 25)
-  };
-  if (!c.bBL || !c.bBR || !c.bFL || !c.bFR) return;
-
-  // Wheels (dark tires)
-  const wheelSpec = [
-    [-28, w + 3], [-28, -w - 3], [26, w + 3], [26, -w - 3]
-  ];
-  for (const [wa, wr] of wheelSpec) {
-    const p1 = pt(wa - 9, wr, 0);
-    const p2 = pt(wa + 9, wr, 0);
-    const p3 = pt(wa + 9, wr, 16);
-    const p4 = pt(wa - 9, wr, 16);
-    fillQuad(p1, p2, p3, p4, '#181c22');
-  }
-
   const rivalColor = (typeof raceMode !== 'undefined' && raceMode === 'player' && typeof CARS !== 'undefined' && CARS[p2CarIdx])
     ? CARS[p2CarIdx].body
     : '#ffd600';
@@ -1295,28 +1315,51 @@ function drawYellowSedanRival(cosH, sinH, horizonY, focal) {
     ? CARS[p2CarIdx].accent
     : '#ffee58';
 
-  // Lower body sides & rear & front
-  fillQuad(c.bBL, c.bBR, c.tBR, c.tBL, rivalColor, 'rgba(0,0,0,0.45)');
-  fillQuad(c.bFL, c.bFR, c.tFR, c.tFL, rivalColor, 'rgba(0,0,0,0.45)');
-  fillQuad(c.bBL, c.bFL, c.tFL, c.tBL, rivalColor, 'rgba(0,0,0,0.35)');
-  fillQuad(c.bBR, c.bFR, c.tFR, c.tBR, rivalColor, 'rgba(0,0,0,0.35)');
-  fillQuad(c.tBL, c.tBR, c.tFR, c.tFL, rivalColor);
+  const inkW = Math.max(1.4, Math.min(2.6, (focal / fwd) * 0.9));
 
-  // Cabin glass & roof
-  if (c.rBL && c.rBR && c.rFL && c.rFR && c.wFL && c.wFR && c.wBL && c.wBR) {
-    fillQuad(c.wFL, c.wFR, c.rFR, c.rFL, '#263847', 'rgba(0,0,0,0.4)');
-    fillQuad(c.wBL, c.wBR, c.rBR, c.rBL, '#1e2c38', 'rgba(0,0,0,0.4)');
-    fillQuad(c.wBL, c.wFL, c.rFL, c.rBL, '#2d4254');
-    fillQuad(c.wBR, c.wFR, c.rFR, c.rBR, '#223240');
-    fillQuad(c.rBL, c.rBR, c.rFR, c.rFL, rivalRoof, 'rgba(0,0,0,0.35)');
+  function pt(a, s, z) {
+    return project3D(bot.x + ch * a + nx * s, bot.y + sh * a + ny * s, z, cosH, sinH, horizonY, focal);
   }
 
-  // Taillights & brake glow
-  const tl1 = pt(-lenBack - 0.5, w * 0.78, 13);
-  const tl2 = pt(-lenBack - 0.5, -w * 0.78, 13);
-  const tl3 = pt(-lenBack - 0.5, -w * 0.78, 21);
-  const tl4 = pt(-lenBack - 0.5, w * 0.78, 21);
-  fillQuad(tl1, tl2, tl3, tl4, bot.braking ? '#ff1744' : '#b71c1c');
+  // Ground contact shadow
+  fillQuad(pt(-54, 40, 0.5), pt(-54, -40, 0.5), pt(54, -40, 0.5), pt(54, 40, 0.5), 'rgba(5, 8, 12, 0.55)');
+
+  // Wheels tucked cleanly underneath body
+  for (const [a0, a1, s] of [[-40, -20, 34], [-40, -20, -34], [20, 40, 34], [20, 40, -34]]) {
+    const wSide = s > 0 ? 1 : -1;
+    fillQuad(pt(a0, wSide * 26, 2), pt(a1, wSide * 26, 2), pt(a1, wSide * 26, 20), pt(a0, wSide * 26, 20), '#151921', '#090b0f');
+    fillQuad(pt(a0, wSide * 37, 2), pt(a1, wSide * 37, 2), pt(a1, wSide * 37, 20), pt(a0, wSide * 37, 20), '#10131a', '#090b0f');
+    fillQuad(pt(a0, wSide * 26, 20), pt(a1, wSide * 26, 20), pt(a1, wSide * 37, 20), pt(a0, wSide * 37, 20), '#242b36', '#090b0f');
+  }
+
+  // Determine which side is visible from camera
+  const relRight = -dx * sinH + dy * cosH;
+  const showLeftSide = relRight < -8;
+  const showRightSide = relRight > 8;
+
+  // Main chassis side (only draw the visible side to avoid any overlapping outlines)
+  if (showLeftSide) {
+    fillQuad(pt(-50, 33, 8), pt(50, 33, 8), pt(50, 33, 28), pt(-50, 33, 28), rivalColor, '#090b0f');
+    fillQuad(pt(-32, 27, 28), pt(22, 27, 28), pt(16, 27, 46), pt(-26, 27, 46), '#1e3548', '#090b0f');
+  }
+  if (showRightSide) {
+    fillQuad(pt(50, -33, 8), pt(-50, -33, 8), pt(-50, -33, 28), pt(50, -33, 28), rivalColor, '#090b0f');
+    fillQuad(pt(22, -27, 28), pt(-32, -27, 28), pt(-26, -27, 46), pt(16, -27, 46), '#1b2f3f', '#090b0f');
+  }
+
+  // Hood & roof top surfaces
+  fillQuad(pt(22, 33, 28), pt(50, 33, 24), pt(50, -33, 24), pt(22, -33, 28), rivalColor, '#090b0f');
+  fillQuad(pt(-26, 27, 46), pt(16, 27, 46), pt(16, -27, 46), pt(-26, -27, 46), rivalRoof, '#090b0f');
+  fillQuad(pt(-50, 33, 26), pt(-32, 27, 28), pt(-32, -27, 28), pt(-50, -33, 26), rivalColor, '#090b0f');
+
+  // Rear face (visible when player is behind bot)
+  if (fwd > 0) {
+    fillQuad(pt(-50, -33, 8), pt(-50, 33, 8), pt(-50, 33, 26), pt(-50, -33, 26), rivalColor, '#090b0f');
+    fillQuad(pt(-50, -27, 26), pt(-50, 27, 26), pt(-26, 27, 46), pt(-26, -27, 46), '#182b3a', '#090b0f');
+    const tlColor = bot.braking ? '#ff1744' : '#c62828';
+    fillQuad(pt(-51, 14, 15), pt(-51, 29, 15), pt(-51, 29, 22), pt(-51, 14, 22), tlColor, '#090b0f');
+    fillQuad(pt(-51, -29, 15), pt(-51, -14, 15), pt(-51, -14, 22), pt(-51, -29, 22), tlColor, '#090b0f');
+  }
 }
 
 function drawStartFinishBillboard(cosH, sinH, horizonY, focal) {
@@ -1395,32 +1438,31 @@ function drawCarInterior(sx, sy) {
 
   const activeCar = (typeof CARS !== 'undefined' && CARS[selectedCarIdx]) ? CARS[selectedCarIdx] : { body: '#c62828', accent: '#ffffff' };
 
-  // Dynamic car hood matching selected car
+  // Blocky comic-book solid car hood with thick black ink outline
   ctx.fillStyle = activeCar.body;
   ctx.beginPath();
-  ctx.moveTo(W * 0.24, H * 0.76);
-  ctx.lineTo(W * 0.76, H * 0.76);
-  ctx.lineTo(W * 0.94, H);
-  ctx.lineTo(W * 0.06, H);
+  ctx.moveTo(W * 0.22, H * 0.76);
+  ctx.lineTo(W * 0.78, H * 0.76);
+  ctx.lineTo(W * 0.95, H);
+  ctx.lineTo(W * 0.05, H);
   ctx.closePath();
   ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#090b0f';
+  ctx.stroke();
 
-  // Subtle shading bevel along bottom edge
-  const shade = ctx.createLinearGradient(0, H * 0.76, 0, H);
-  shade.addColorStop(0, 'rgba(255,255,255,0.08)');
-  shade.addColorStop(1, 'rgba(0,0,0,0.32)');
-  ctx.fillStyle = shade;
-  ctx.fill();
-
-  // Center hood stripe / accent
+  // Center hood stripe / accent with comic outline
   ctx.fillStyle = activeCar.accent;
   ctx.beginPath();
-  ctx.moveTo(W * 0.47, H * 0.76);
-  ctx.lineTo(W * 0.53, H * 0.76);
-  ctx.lineTo(W * 0.55, H);
-  ctx.lineTo(W * 0.45, H);
+  ctx.moveTo(W * 0.46, H * 0.76);
+  ctx.lineTo(W * 0.54, H * 0.76);
+  ctx.lineTo(W * 0.56, H);
+  ctx.lineTo(W * 0.44, H);
   ctx.closePath();
   ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#090b0f';
+  ctx.stroke();
 
   // Simple round steering wheel
   ctx.save();
@@ -1653,6 +1695,7 @@ function renderCockpitScene() {
   visible.sort((a, b) => b.fwd - a.fwd);
 
   const botFwd = (bot.x - player.x) * cosH + (bot.y - player.y) * sinH;
+  let botDrawn = false;
 
   for (let k = 0; k < visible.length; k++) {
     const cur = visible[k];
@@ -1718,11 +1761,14 @@ function renderCockpitScene() {
     const oR2 = toCam(nxt.wallOutRX, nxt.wallOutRY, WALL_HEIGHT, cosH, sinH);
     fillQuadCam(wR1, tR1, tR2, wR2, horizonY, focal, isStripe ? '#e53935' : '#eceff1', 'rgba(0,0,0,0.28)');
     fillQuadCam(tR1, oR1, oR2, tR2, horizonY, focal, '#b0bec5');
-  }
 
+  }
+  // Always draw opponent car cleanly on top of the road layer (zero road flicker!)
   if (botFwd > 24 && botFwd < 2200) {
     drawYellowSedanRival(cosH, sinH, horizonY, focal);
   }
+
+
   drawStartFinishBillboard(cosH, sinH, horizonY, focal);
   drawSparks(cosH, sinH, horizonY, focal);
 
@@ -1952,7 +1998,8 @@ function sendPvpState() {
     wpIndex: player.wpIndex,
     lap: player.lap,
     progress: player.progress,
-    carIdx: selectedCarIdx
+    carIdx: selectedCarIdx,
+    boostTimer: playerBoostTimer
   });
 }
 
@@ -1988,6 +2035,7 @@ function handlePvpMsg(msg) {
     bot.lap = msg.lap;
     bot.progress = msg.progress;
     if (typeof msg.carIdx === 'number') p2CarIdx = msg.carIdx;
+    if (typeof msg.boostTimer === 'number') botBoostTimer = msg.boostTimer;
   }
 }
 
