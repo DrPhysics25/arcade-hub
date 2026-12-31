@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v44</title>
+<title>F1 Cockpit 3D GP v45</title>
 <style>
   * {
     box-sizing: border-box;
@@ -846,7 +846,7 @@ function updatePlayer(dt) {
   const wasDrsActive = player.drsActive;
   if (input.drs && player.drsCharge > 0.1) {
     player.drsActive = true;
-    player.drsCharge = Math.max(0, player.drsCharge - 20 * dt); // 100 -> 0 in 5.0s
+    player.drsCharge = Math.max(0, player.drsCharge - (100 / 3.0) * dt); // 100 -> 0 in 3.0s
     playerNosTimer = Math.max(playerNosTimer, 0.25);
     playerNosCooldown = 2.0;
   } else {
@@ -940,6 +940,9 @@ function updatePlayer(dt) {
     const nosMultiplier = playerNosTimer > 0 ? 2.1 : 1.0;
     const thrust = accelThrust * nosMultiplier;
     player.speed += thrust * dt;
+    if (player.drsActive) {
+      player.speed += 5 * dt; // +5 velocity per second of continuous NOS use
+    }
   } else if (input.brake && driftActiveTimer <= 0) {
     player.braking = true;
     const decel = (player.speed > 0 ? 410 : 230) * (0.65 + 0.35 * roadFriction);
@@ -950,7 +953,7 @@ function updatePlayer(dt) {
   }
 
   player.speed -= Math.abs(player.steer) * Math.max(0, player.speed) * (0.14 * roadFriction) * dt;
-  player.speed = Math.max(player.maxReverse, Math.min(topSpd, player.speed));
+  player.speed = Number.isFinite(player.speed) ? Math.max(player.maxReverse, Math.min(topSpd, player.speed)) : 0;
 
   if (Math.abs(player.speed) < 8) player.gear = 'N';
   else if (player.speed < -8) player.gear = 'R';
@@ -1330,7 +1333,7 @@ function toCam(wx, wy, wz, cosH, sinH) {
 
 function projectCam(c, horizonY, focal) {
   const eyeZ = 38;
-  const f = Math.max(4, c.fwd);
+  const f = Math.max(12, c.fwd);
   return {
     x: W * 0.5 + (c.right * focal) / f,
     y: horizonY - ((c.z - eyeZ) * focal) / f,
@@ -1344,7 +1347,7 @@ function project3D(wx, wy, wz, cosH, sinH, horizonY, focal) {
   return projectCam(c, horizonY, focal);
 }
 
-function clipPolyNear(camPts, near = 4) {
+function clipPolyNear(camPts, near = 12) {
   const out = [];
   for (let i = 0; i < camPts.length; i++) {
     const a = camPts[i];
@@ -1367,7 +1370,7 @@ function clipPolyNear(camPts, near = 4) {
 
 function fillQuadCam(c1, c2, c3, c4, horizonY, focal, color, strokeColor = null) {
   if (!c1 || !c2 || !c3 || !c4) return;
-  const clipped = clipPolyNear([c1, c2, c3, c4], 4);
+  const clipped = clipPolyNear([c1, c2, c3, c4], 12);
   if (clipped.length < 3) return;
   ctx.fillStyle = color;
   ctx.beginPath();
@@ -1510,8 +1513,9 @@ function drawYellowSedanRival(cosH, sinH, horizonY, focal) {
   const dx = bot.x - player.x;
   const dy = bot.y - player.y;
   const fwd = dx * cosH + dy * sinH;
-  if (fwd <= -160 || fwd > 4800) return;
+  if (fwd <= -420 || fwd > 5200) return;
 
+  if (!Number.isFinite(bot.x) || !Number.isFinite(bot.y) || !Number.isFinite(bot.heading)) return;
   const ch = Math.cos(bot.heading);
   const sh = Math.sin(bot.heading);
   const nx = -sh, ny = ch;
@@ -1936,13 +1940,17 @@ function renderCockpitScene() {
     ctx.fill();
   }
 
+  if (!Number.isFinite(player.x) || !Number.isFinite(player.y) || !Number.isFinite(player.heading)) {
+    const m0 = trackMeta[player.wpIndex] || trackMeta[0];
+    player.x = m0.x; player.y = m0.y; player.vx = 0; player.vy = 0; player.speed = 0; player.heading = m0.heading;
+  }
   const visible = [];
   for (let i = 0; i < N; i++) {
     const m = trackMeta[i];
     const dx = m.x - player.x;
     const dy = m.y - player.y;
     const fwd = dx * cosH + dy * sinH;
-    if (fwd > -260 && fwd < 5200) {
+    if (fwd > -900 && fwd < 5600) {
       visible.push({ i, fwd, m });
     }
   }
@@ -2018,7 +2026,7 @@ function renderCockpitScene() {
 
   }
   // Always draw opponent car cleanly on top of the road layer (zero road flicker!)
-  if (botFwd > -160 && botFwd < 4800) {
+  if (botFwd > -420 && botFwd < 5200) {
     drawYellowSedanRival(cosH, sinH, horizonY, focal);
   }
 
