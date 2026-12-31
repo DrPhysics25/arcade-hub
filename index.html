@@ -243,7 +243,8 @@
         <input id="emailInput" type="email" placeholder="Email" autocomplete="email" />
         <input id="passwordInput" type="password" placeholder="Password (6+ chars)" autocomplete="current-password" />
         <input id="usernameInput" placeholder="Username (e.g. DrPhysics25)" maxlength="24" />
-        <button class="btn primary" id="signInBtn" type="button">Sign In / Sign Up</button>
+        <button class="btn primary" id="signInBtn" type="button">Sign In</button>
+        <button class="btn" id="signUpBtn" type="button">Sign Up</button>
       </div>
     </section>
 
@@ -354,6 +355,7 @@
     const passwordInput = document.getElementById("passwordInput");
     const usernameInput = document.getElementById("usernameInput");
     const signInBtn = document.getElementById("signInBtn");
+    const signUpBtn = document.getElementById("signUpBtn");
     const signOutBtn = document.getElementById("signOutBtn");
 
     const inviteDrawer = document.getElementById("inviteDrawer");
@@ -522,6 +524,20 @@
       if (prof) subscribeToInvites(prof.username);
     }
 
+    async function finishProfile(user) {
+      const cleanName = usernameInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+      if (cleanName && user) {
+        const { error: profErr } = await sb
+          .from("profiles")
+          .upsert({ id: user.id, username: cleanName }, { onConflict: "id" });
+        if (profErr) return alert(profErr.message);
+      }
+      emailInput.value = "";
+      passwordInput.value = "";
+      usernameInput.value = "";
+      await refreshSession();
+    }
+
     openAccountBtn.addEventListener("click", () => authCard.classList.toggle("open"));
     openInviteDrawerBtn.addEventListener("click", () => setDrawerOpen(true));
     closeInviteDrawerBtn.addEventListener("click", () => setDrawerOpen(false));
@@ -532,28 +548,23 @@
       if (!sb) return alert("Set SUPABASE_URL and SUPABASE_ANON_KEY first.");
       const email = emailInput.value.trim();
       const password = passwordInput.value;
-      const cleanName = usernameInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
       if (!email || !password) return alert("Enter email and password.");
 
-      let { data, error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) {
-        const signUp = await sb.auth.signUp({ email, password });
-        if (signUp.error) return alert(signUp.error.message);
-        data = signUp.data;
-      }
-      const user = data?.user;
-      if (!user) return alert("Check your email to confirm your account.");
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return alert(error.message);
+      await finishProfile(data.user);
+    });
 
-      if (cleanName) {
-        const { error: profErr } = await sb
-          .from("profiles")
-          .upsert({ id: user.id, username: cleanName }, { onConflict: "id" });
-        if (profErr) return alert(profErr.message);
-      }
-      emailInput.value = "";
-      passwordInput.value = "";
-      usernameInput.value = "";
-      await refreshSession();
+    signUpBtn.addEventListener("click", async () => {
+      if (!sb) return alert("Set SUPABASE_URL and SUPABASE_ANON_KEY first.");
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      if (!email || !password) return alert("Enter email and password.");
+
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) return alert(error.message);
+      if (!data.session) return alert("Check your email to confirm your account, then Sign In.");
+      await finishProfile(data.user);
     });
 
     signOutBtn.addEventListener("click", async () => {
