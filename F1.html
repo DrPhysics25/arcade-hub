@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v36</title>
+<title>F1 Cockpit 3D GP v37</title>
 <style>
   * {
     box-sizing: border-box;
@@ -1342,7 +1342,7 @@ function drawComicBox(botX, botY, ch, sh, nx, ny, along0, along1, across0, acros
   }
 }
 
-// Clean, cohesive low-poly 3D rival car (proper wheel arches, no detached legs/slabs)
+// Solid, filled 3D sedan rival (backface-culled boxes, painter-sorted, zero hollow faces)
 function drawYellowSedanRival(cosH, sinH, horizonY, focal) {
   const dx = bot.x - player.x;
   const dy = bot.y - player.y;
@@ -1353,50 +1353,60 @@ function drawYellowSedanRival(cosH, sinH, horizonY, focal) {
   const sh = Math.sin(bot.heading);
   const nx = -sh, ny = ch;
 
-  const rivalColor = (typeof raceMode !== 'undefined' && raceMode === 'player' && typeof CARS !== 'undefined' && CARS[p2CarIdx])
+  const body = (typeof raceMode !== 'undefined' && raceMode === 'player' && typeof CARS !== 'undefined' && CARS[p2CarIdx])
     ? CARS[p2CarIdx].body
     : '#ffd600';
-  const rivalRoof = (typeof raceMode !== 'undefined' && raceMode === 'player' && typeof CARS !== 'undefined' && CARS[p2CarIdx])
+  const roof = (typeof raceMode !== 'undefined' && raceMode === 'player' && typeof CARS !== 'undefined' && CARS[p2CarIdx])
     ? CARS[p2CarIdx].accent
     : '#ffe57f';
+  const inkW = Math.max(1.2, Math.min(2.4, (focal / fwd) * 0.75));
+  const shadeSide = '#1f2937';
+  const darkSide = '#111827';
+  const glass = '#1e3a5f';
+  const glassDark = '#152a45';
 
-  function cPt(a, s, z) {
+  // Ground contact shadow
+  function sPt(a, s, z) {
     return toCam(bot.x + ch * a + nx * s, bot.y + sh * a + ny * s, z, cosH, sinH);
   }
+  fillQuadCam(sPt(-54, 38, 0.4), sPt(-54, -38, 0.4), sPt(54, -38, 0.4), sPt(54, 38, 0.4), horizonY, focal, 'rgba(0,0,0,0.55)');
 
-  // Contact shadow on asphalt
-  fillQuadCam(cPt(-52, 36, 0.4), cPt(-52, -36, 0.4), cPt(52, -36, 0.4), cPt(52, 36, 0.4), horizonY, focal, 'rgba(0,0,0,0.55)');
+  // 4 solid tires tucked inside the body width
+  const tireColors = { front: '#111827', back: '#111827', left: '#1f2937', right: '#1f2937', top: '#374151' };
+  drawComicBox(bot.x, bot.y, ch, sh, nx, ny, -40, -22, 24, 34, 0, 16, tireColors, cosH, sinH, horizonY, focal, inkW * 0.7);
+  drawComicBox(bot.x, bot.y, ch, sh, nx, ny, -40, -22, -34, -24, 0, 16, tireColors, cosH, sinH, horizonY, focal, inkW * 0.7);
+  drawComicBox(bot.x, bot.y, ch, sh, nx, ny, 22, 40, 24, 34, 0, 16, tireColors, cosH, sinH, horizonY, focal, inkW * 0.7);
+  drawComicBox(bot.x, bot.y, ch, sh, nx, ny, 22, 40, -34, -24, 0, 16, tireColors, cosH, sinH, horizonY, focal, inkW * 0.7);
 
-  const relRight = -dx * sinH + dy * cosH;
+  // Main lower sedan body (solid, closed box from bumper to bumper)
+  const lowerColors = {
+    front: body,
+    back: body,
+    left: body,
+    right: body,
+    top: body
+  };
+  drawComicBox(bot.x, bot.y, ch, sh, nx, ny, -50, 50, -33, 33, 7, 25, lowerColors, cosH, sinH, horizonY, focal, inkW);
 
-  // Side body + recessed wheel cutouts (strictly flush with chassis)
-  if (relRight < -6) {
-    fillQuadCam(cPt(-48, 32, 8), cPt(48, 32, 8), cPt(48, 32, 27), cPt(-48, 32, 27), horizonY, focal, rivalColor, '#0d1015');
-    // Rear & front wheel arches
-    fillQuadCam(cPt(-40, 32.5, 0), cPt(-22, 32.5, 0), cPt(-22, 32.5, 16), cPt(-40, 32.5, 16), horizonY, focal, '#161a22', '#0d1015');
-    fillQuadCam(cPt(22, 32.5, 0), cPt(40, 32.5, 0), cPt(40, 32.5, 16), cPt(22, 32.5, 16), horizonY, focal, '#161a22', '#0d1015');
-    // Side window
-    fillQuadCam(cPt(-28, 27, 27), cPt(18, 27, 27), cPt(13, 27, 43), cPt(-24, 27, 43), horizonY, focal, '#1d3448', '#0d1015');
-  } else if (relRight > 6) {
-    fillQuadCam(cPt(48, -32, 8), cPt(-48, -32, 8), cPt(-48, -32, 27), cPt(48, -32, 27), horizonY, focal, rivalColor, '#0d1015');
-    fillQuadCam(cPt(40, -32.5, 0), cPt(22, -32.5, 0), cPt(22, -32.5, 16), cPt(40, -32.5, 16), horizonY, focal, '#161a22', '#0d1015');
-    fillQuadCam(cPt(-22, -32.5, 0), cPt(-40, -32.5, 0), cPt(-40, -32.5, 16), cPt(-22, -32.5, 16), horizonY, focal, '#161a22', '#0d1015');
-    fillQuadCam(cPt(18, -27, 27), cPt(-28, -27, 27), cPt(-24, -27, 43), cPt(13, -27, 43), horizonY, focal, '#182b3b', '#0d1015');
-  }
+  // Upper sedan cabin (set back slightly for hood + trunk proportions)
+  const cabinColors = {
+    front: glass,
+    back: glassDark,
+    left: glass,
+    right: glassDark,
+    top: roof
+  };
+  drawComicBox(bot.x, bot.y, ch, sh, nx, ny, -30, 18, -26, 26, 25, 42, cabinColors, cosH, sinH, horizonY, focal, inkW);
 
-  // Hood, roof, rear deck
-  fillQuadCam(cPt(18, 32, 27), cPt(48, 32, 22), cPt(48, -32, 22), cPt(18, -32, 27), horizonY, focal, rivalColor, '#0d1015');
-  fillQuadCam(cPt(-24, 27, 43), cPt(13, 27, 43), cPt(13, -27, 43), cPt(-24, -27, 43), horizonY, focal, rivalRoof, '#0d1015');
-  fillQuadCam(cPt(-48, 32, 25), cPt(-28, 27, 27), cPt(-28, -27, 27), cPt(-48, -32, 25), rivalColor, '#0d1015');
-
-  // Rear bumper, rear glass, taillights
-  if (fwd > 0) {
-    fillQuadCam(cPt(-48, -32, 6), cPt(-48, 32, 6), cPt(-48, 32, 25), cPt(-48, -32, 25), horizonY, focal, rivalColor, '#0d1015');
-    fillQuadCam(cPt(-48, -27, 25), cPt(-48, 27, 25), cPt(-24, 27, 43), cPt(-24, -27, 43), horizonY, focal, '#162635', '#0d1015');
-    const tlColor = bot.braking ? '#ff1744' : '#c62828';
-    fillQuadCam(cPt(-49, 13, 14), cPt(-49, 28, 14), cPt(-49, 28, 21), cPt(-49, 13, 21), horizonY, focal, tlColor, '#0d1015');
-    fillQuadCam(cPt(-49, -28, 14), cPt(-49, -13, 14), cPt(-49, -13, 21), cPt(-49, -28, 21), horizonY, focal, tlColor, '#0d1015');
-  }
+  // Rear taillights & front headlights (only drawn on the visible bumper)
+  const tlColor = bot.braking ? '#ff1744' : '#c62828';
+  fillQuadCam(sPt(-50.6, 13, 13), sPt(-50.6, 29, 13), sPt(-50.6, 29, 20), sPt(-50.6, 13, 20), horizonY, focal, tlColor, '#090b0f');
+  fillQuadCam(sPt(-50.6, -29, 13), sPt(-50.6, -13, 13), sPt(-50.6, -13, 20), sPt(-50.6, -29, 20), horizonY, focal, tlColor, '#090b0f');
+  // License plate strip
+  fillQuadCam(sPt(-50.6, -9, 10), sPt(-50.6, 9, 10), sPt(-50.6, 9, 15), sPt(-50.6, -9, 15), horizonY, focal, '#eceff1', '#090b0f');
+  // Headlights on front bumper
+  fillQuadCam(sPt(50.6, 14, 14), sPt(50.6, 29, 14), sPt(50.6, 29, 20), sPt(50.6, 14, 20), horizonY, focal, '#fff59d', '#090b0f');
+  fillQuadCam(sPt(50.6, -29, 14), sPt(50.6, -14, 14), sPt(50.6, -14, 20), sPt(50.6, -29, 20), horizonY, focal, '#fff59d', '#090b0f');
 }
 
 function drawStartFinishBillboard(cosH, sinH, horizonY, focal) {
@@ -1999,6 +2009,9 @@ bindTap('pick-bot', () => {
 });
 bindTap('pick-player', () => {
   raceMode = 'player';
+  pvpHostSetup = false;
+  pvpJoinSetup = false;
+  document.querySelector('#lobby-screen .action-row').style.display = 'flex';
   document.getElementById('lobby-status').textContent = '';
   document.getElementById('lobby-play-btn').style.display = 'none';
   document.getElementById('join-area').style.display = 'none';
@@ -2013,7 +2026,17 @@ document.getElementById('car-next').addEventListener('click', () => {
   updateCarLabel();
 });
 document.getElementById('car-confirm-btn').addEventListener('click', () => {
-  showStep('track');
+  if (raceMode === 'player' && pvpJoinSetup) {
+    document.querySelector('#lobby-screen .action-row').style.display = 'none';
+    document.getElementById('join-area').style.display = 'block';
+    document.getElementById('lobby-status').textContent = '';
+    const lp = document.getElementById('lobby-play-btn');
+    lp.textContent = 'JOIN';
+    lp.style.display = 'inline-block';
+    showStep('lobby');
+  } else {
+    showStep('track');
+  }
 });
 
 const origStartClick = document.getElementById('start-btn').onclick;
@@ -2124,9 +2147,10 @@ function finalizeHostRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   roomCode = '';
   for (let i = 0; i < 4; i++) roomCode += chars[Math.floor(Math.random() * chars.length)];
+  document.querySelector('#lobby-screen .action-row').style.display = 'none';
   document.getElementById('join-area').style.display = 'none';
   document.getElementById('lobby-play-btn').style.display = 'none';
-  document.getElementById('lobby-status').innerHTML = 'ROOM CODE: <span style="font-size:22px;color:#ffd600;letter-spacing:4px;">' + roomCode + '</span><br>Waiting for Player 2...';
+  document.getElementById('lobby-status').innerHTML = '<span style="font-size:26px;color:#ffd600;letter-spacing:6px;">' + roomCode + '</span><br>Waiting for Player 2...';
   showStep('lobby');
 
   // Same-browser tab sync
@@ -2147,12 +2171,14 @@ function finalizeHostRoomCode() {
   }
 }
 
+let pvpJoinSetup = false;
 document.getElementById('btn-join-game').addEventListener('click', () => {
   cleanupPvp();
   playerRole = 2;
-  document.getElementById('join-area').style.display = 'block';
-  document.getElementById('lobby-status').textContent = 'Enter 4-char code';
-  document.getElementById('lobby-play-btn').style.display = 'inline-block';
+  pvpHostSetup = false;
+  pvpJoinSetup = true;
+  document.getElementById('car-confirm-btn').textContent = 'NEXT: ENTER CODE';
+  showStep('car');
 });
 
 document.getElementById('lobby-play-btn').addEventListener('click', () => {
