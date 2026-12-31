@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v29</title>
+<title>F1 Cockpit 3D GP v30</title>
 <style>
   * {
     box-sizing: border-box;
@@ -293,6 +293,7 @@
   }
   .lobby-status { font-size: 13px; color: #00e676; min-height: 20px; margin-bottom: 10px; font-weight: 700; }
 </style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
 
@@ -1821,7 +1822,11 @@ function loop(now) {
   } else if (gameState === 'racing') {
     raceTime += dt;
     updatePlayer(dt);
-    updateBot(dt);
+    if (raceMode === 'player') {
+      sendPvpState();
+    } else {
+      updateBot(dt);
+    }
     updateSparks(dt);
   }
 
@@ -1907,35 +1912,154 @@ document.getElementById('start-btn').addEventListener('click', () => {
   }
 });
 
+// --- Real-time PvP Sync (BroadcastChannel for same-browser tabs + PeerJS for cross-device) ---
+let pvpChannel = null;
+let pvpPeer = null;
+let pvpConn = null;
+let pvpConnected = false;
+let pvpLastSend = 0;
+
+function cleanupPvp() {
+  if (pvpChannel) { try { pvpChannel.close(); } catch (e) {} pvpChannel = null; }
+  if (pvpConn) { try { pvpConn.close(); } catch (e) {} pvpConn = null; }
+  if (pvpPeer) { try { pvpPeer.destroy(); } catch (e) {} pvpPeer = null; }
+  pvpConnected = false;
+}
+
+function sendPvpMsg(msg) {
+  if (pvpChannel) {
+    try { pvpChannel.postMessage(msg); } catch (e) {}
+  }
+  if (pvpConn && pvpConn.open) {
+    try { pvpConn.send(msg); } catch (e) {}
+  }
+}
+
+function sendPvpState() {
+  const now = performance.now();
+  if (now - pvpLastSend < 30) return; // ~33Hz state updates
+  pvpLastSend = now;
+  sendPvpMsg({
+    type: 'state',
+    role: playerRole,
+    x: player.x,
+    y: player.y,
+    vx: player.vx,
+    vy: player.vy,
+    heading: player.heading,
+    speed: player.speed,
+    braking: player.braking,
+    wpIndex: player.wpIndex,
+    lap: player.lap,
+    progress: player.progress,
+    carIdx: selectedCarIdx
+  });
+}
+
+function handlePvpMsg(msg) {
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'join' && playerRole === 1) {
+    pvpConnected = true;
+    if (typeof msg.carIdx === 'number') p2CarIdx = msg.carIdx;
+    sendPvpMsg({
+      type: 'start',
+      trackIdx: selectedTrackIdx,
+      hostCarIdx: selectedCarIdx
+    });
+    document.getElementById('lobby-status').textContent = 'PLAYER 2 JOINED! STARTING...';
+    resetGame();
+  } else if (msg.type === 'start' && playerRole === 2) {
+    pvpConnected = true;
+    if (typeof msg.trackIdx === 'number' && msg.trackIdx !== selectedTrackIdx) {
+      loadTrack(msg.trackIdx);
+    }
+    if (typeof msg.hostCarIdx === 'number') p2CarIdx = msg.hostCarIdx;
+    document.getElementById('lobby-status').textContent = 'CONNECTED! STARTING...';
+    resetGame();
+  } else if (msg.type === 'state' && msg.role !== playerRole) {
+    bot.x = msg.x;
+    bot.y = msg.y;
+    bot.vx = msg.vx;
+    bot.vy = msg.vy;
+    bot.heading = msg.heading;
+    bot.speed = msg.speed;
+    bot.braking = !!msg.braking;
+    bot.wpIndex = msg.wpIndex;
+    bot.lap = msg.lap;
+    bot.progress = msg.progress;
+    if (typeof msg.carIdx === 'number') p2CarIdx = msg.carIdx;
+  }
+}
+
 document.getElementById('btn-create-game').addEventListener('click', () => {
+  cleanupPvp();
+  playerRole = 1;
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   roomCode = '';
   for (let i = 0; i < 4; i++) roomCode += chars[Math.floor(Math.random() * chars.length)];
   document.getElementById('join-area').style.display = 'none';
-  document.getElementById('lobby-status').textContent = 'ROOM CODE: ' + roomCode;
-  document.getElementById('lobby-play-btn').style.display = 'inline-block';
+  document.getElementById('lobby-play-btn').style.display = 'none';
+  document.getElementById('lobby-status').textContent = 'ROOM CODE: ' + roomCode + ' · Waiting for Player 2...';
+
+  // Same-browser tab sync
+  if (typeof BroadcastChannel !== 'undefined') {
+    pvpChannel = new BroadcastChannel('f1gp_pvp_' + roomCode);
+    pvpChannel.onmessage = (e) => handlePvpMsg(e.data);
+  }
+
+  // Cross-device WebRTC sync via PeerJS
+  if (typeof Peer !== 'undefined') {
+    try {
+      pvpPeer = new Peer('f1gp-pvp-' + roomCode);
+      pvpPeer.on('connection', (conn) => {
+        pvpConn = conn;
+        conn.on('data', (data) => handlePvpMsg(data));
+      });
+    } catch (e) {}
+  }
 });
 
 document.getElementById('btn-join-game').addEventListener('click', () => {
+  cleanupPvp();
+  playerRole = 2;
   document.getElementById('join-area').style.display = 'block';
   document.getElementById('lobby-status').textContent = 'Enter 4-char code';
   document.getElementById('lobby-play-btn').style.display = 'inline-block';
 });
 
 document.getElementById('lobby-play-btn').addEventListener('click', () => {
-  const joining = document.getElementById('join-area').style.display === 'block';
   const inp = document.getElementById('join-code-input').value.trim().toUpperCase();
-  if (joining) {
-    if (inp.length < 4) {
-      document.getElementById('lobby-status').textContent = 'Need 4 characters!';
-      return;
-    }
-    playerRole = 2;
-    p2CarIdx = selectedCarIdx;
-  } else {
-    playerRole = 1;
+  if (inp.length < 4) {
+    document.getElementById('lobby-status').textContent = 'Need 4 characters!';
+    return;
   }
-  resetGame();
+  cleanupPvp();
+  roomCode = inp;
+  playerRole = 2;
+  p2CarIdx = selectedCarIdx;
+  document.getElementById('lobby-status').textContent = 'Connecting to ' + roomCode + '...';
+
+  // Try same-browser tab sync immediately
+  if (typeof BroadcastChannel !== 'undefined') {
+    pvpChannel = new BroadcastChannel('f1gp_pvp_' + roomCode);
+    pvpChannel.onmessage = (e) => handlePvpMsg(e.data);
+    pvpChannel.postMessage({ type: 'join', carIdx: selectedCarIdx });
+  }
+
+  // Also try cross-device WebRTC via PeerJS
+  if (typeof Peer !== 'undefined') {
+    try {
+      pvpPeer = new Peer();
+      pvpPeer.on('open', () => {
+        const conn = pvpPeer.connect('f1gp-pvp-' + roomCode);
+        pvpConn = conn;
+        conn.on('open', () => {
+          conn.send({ type: 'join', carIdx: selectedCarIdx });
+        });
+        conn.on('data', (data) => handlePvpMsg(data));
+      });
+    } catch (e) {}
+  }
 });
 
 function drawShowcaseCar(c, x, y, bodyColor, glassColor, accentColor) {
