@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v42</title>
+<title>F1 Cockpit 3D GP v43</title>
 <style>
   * {
     box-sizing: border-box;
@@ -685,6 +685,10 @@ let playerOvertakenBot = false;
 let lastLeader = null; // 'player' or 'bot'
 let playerBoostTimer = 0;
 let botBoostTimer = 0;
+let playerNosTimer = 0;
+let driftHoldTimer = 0;
+let driftActiveTimer = 0;
+let driftDir = 0;
 let playerNosCooldown = 0; // 2s pause before NOS refills
 let botNosCooldown = 0;
 let botNosCharge = 55;
@@ -766,6 +770,10 @@ function resetCarsOnly() {
   lastLeader = null;
   playerBoostTimer = 0;
   botBoostTimer = 0;
+  playerNosTimer = 0;
+  driftHoldTimer = 0;
+  driftActiveTimer = 0;
+  driftDir = 0;
   playerNosCooldown = 0;
   botNosCooldown = 0;
   botNosCharge = 55;
@@ -836,14 +844,16 @@ function updatePlayer(dt) {
 
   const distBot = Math.hypot(bot.x - player.x, bot.y - player.y);
   const wasDrsActive = player.drsActive;
-  player.drsActive = input.drs && player.drsCharge > 0.5;
-  if (player.drsActive) {
-    player.drsCharge = Math.max(0, player.drsCharge - 135 * dt); // drains much faster
+  if (input.drs && player.drsCharge > 0.5 && playerNosTimer <= 0) {
+    playerNosTimer = 5.0;
+    player.drsCharge = Math.max(0, player.drsCharge - 35);
     playerNosCooldown = 2.0;
-    if (player.drsCharge <= 0.5) {
-      player.drsActive = false;
-    }
+  }
+  if (playerNosTimer > 0) {
+    playerNosTimer = Math.max(0, playerNosTimer - dt);
+    player.drsActive = true;
   } else {
+    player.drsActive = false;
     if (wasDrsActive) playerNosCooldown = 2.0;
     if (playerNosCooldown > 0) {
       playerNosCooldown = Math.max(0, playerNosCooldown - dt);
@@ -857,9 +867,32 @@ function updatePlayer(dt) {
   const targetSteer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   player.steer += (targetSteer - player.steer) * Math.min(1, dt * 10);
 
+  // REV + steer: wait 0.5s, then drift in that direction without flipping opposite
+  if (input.brake && targetSteer !== 0 && player.speed > 180) {
+    if (driftActiveTimer <= 0) {
+      if (driftDir === targetSteer) {
+        driftHoldTimer += dt;
+        if (driftHoldTimer >= 0.5) {
+          driftActiveTimer = 0.85;
+          driftHoldTimer = 0;
+        }
+      } else {
+        driftDir = targetSteer;
+        driftHoldTimer = dt;
+      }
+    }
+  } else {
+    driftHoldTimer = 0;
+    if (!input.brake) driftDir = 0;
+  }
+  if (driftActiveTimer > 0) {
+    driftActiveTimer = Math.max(0, driftActiveTimer - dt);
+  }
+
   const dirSign = player.speed >= -10 ? 1 : -1;
   const steerRate = 2.15 * Math.min(1, Math.abs(player.speed) / 110);
-  player.heading += (player.steer * steerRate * dirSign + player.yawRate) * dt;
+  const driftYaw = driftActiveTimer > 0 ? driftDir * 0.52 : 0;
+  player.heading += (player.steer * steerRate * dirSign + driftYaw + player.yawRate) * dt;
   player.yawRate *= Math.pow(0.08, dt);
 
   const kmhUnit = player.maxSpeed / 330;
@@ -884,35 +917,41 @@ function updatePlayer(dt) {
 
   const base350 = 350 * kmhUnit;
   const overtake400 = 400 * kmhUnit;
+  const nos410 = 410 * kmhUnit;
   let playerCap = base350;
-  if (playerBoostTimer > 0) {
+  if (playerNosTimer > 0) {
+    playerCap = nos410; // NOS boosts to 410 km/h for 5s
+  } else if (playerBoostTimer > 0) {
     playerCap = overtake400; // overtaker gets 400 km/h for 5s
   } else if (botBoostTimer > 0) {
     playerCap = base350; // overtaken gets capped to 350 km/h for 5s
   } else if (playerIsPos2) {
     playerCap = base350 + playerCatchBonus; // +2 km/h per second while behind
   }
-  const nosBonus = player.drsActive ? 55 * kmhUnit : 0;
-  const topSpd = playerCap + nosBonus;
+  const topSpd = playerCap;
   const speedRatio = Math.max(0, player.speed / topSpd);
   player.braking = false;
 
-  if (input.gas || player.drsActive) {
+  // Road friction inversely proportional to speed (faster = less friction, slower = more friction)
+  const speedKmh = Math.max(15, (Math.abs(player.speed) / player.maxSpeed) * 330);
+  const roadFriction = Math.max(0.06, Math.min(1.4, 140 / speedKmh));
+
+  if (input.gas || playerNosTimer > 0) {
     const gearFactor = speedRatio < 0.25 ? 1.35 : (speedRatio < 0.7 ? 1.12 : 0.92);
     const accelThrust = 460 * gearFactor;
-    const nosMultiplier = player.drsActive ? 2.0 : 1.0;
+    const nosMultiplier = playerNosTimer > 0 ? 2.1 : 1.0;
     const thrust = accelThrust * nosMultiplier;
     player.speed += thrust * dt;
-  } else if (input.brake) {
+  } else if (input.brake && driftActiveTimer <= 0) {
     player.braking = true;
-    const decel = player.speed > 0 ? 410 : 230;
+    const decel = (player.speed > 0 ? 410 : 230) * (0.65 + 0.35 * roadFriction);
     player.speed -= decel * dt;
   } else {
-    const drag = 0.22 * player.speed + 0.00038 * player.speed * Math.abs(player.speed);
+    const drag = (0.22 * roadFriction) * player.speed + 0.00038 * player.speed * Math.abs(player.speed);
     player.speed -= drag * dt;
   }
 
-  player.speed -= Math.abs(player.steer) * Math.max(0, player.speed) * 0.14 * dt;
+  player.speed -= Math.abs(player.steer) * Math.max(0, player.speed) * (0.14 * roadFriction) * dt;
   player.speed = Math.max(player.maxReverse, Math.min(topSpd, player.speed));
 
   if (Math.abs(player.speed) < 8) player.gear = 'N';
@@ -923,12 +962,15 @@ function updatePlayer(dt) {
   const fy = Math.sin(player.heading);
   const targetVx = fx * player.speed;
   const targetVy = fy * player.speed;
-  const grip = Math.abs(player.steer) > 0.4 && player.speed > 380 ? 6.4 : 9.6;
+  const baseGrip = driftActiveTimer > 0 ? 2.8 : (Math.abs(player.steer) > 0.4 && player.speed > 380 ? 6.4 : 9.6);
+  const grip = baseGrip * Math.max(0.35, Math.min(1.5, 0.55 + 0.45 * roadFriction));
   player.vx += (targetVx - player.vx) * Math.min(1, dt * grip);
   player.vy += (targetVy - player.vy) * Math.min(1, dt * grip);
 
   const velAngle = Math.atan2(player.vy, player.vx);
-  player.slipAngle = Math.atan2(Math.sin(velAngle - player.heading), Math.cos(velAngle - player.heading));
+  const rawSlip = Math.atan2(Math.sin(velAngle - player.heading), Math.cos(velAngle - player.heading));
+  const driftSlip = driftActiveTimer > 0 ? driftDir * 0.28 : 0;
+  player.slipAngle = Math.max(-0.55, Math.min(0.55, rawSlip + driftSlip));
 
   const nextX = player.x + player.vx * dt;
   const nextY = player.y + player.vy * dt;
