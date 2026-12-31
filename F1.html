@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v47</title>
+<title>F1 Cockpit 3D GP v48</title>
 <style>
   * {
     box-sizing: border-box;
@@ -292,6 +292,114 @@
     letter-spacing: 4px; text-transform: uppercase; width: 130px; text-align: center;
   }
   #lobby-status { font-size: 13px; color: #00e676; min-height: 20px; margin-bottom: 10px; font-weight: 700; }
+  .btn-invites-red {
+    margin-top: 8px;
+    padding: 9px 22px;
+    border-radius: 20px;
+    border: 2px solid #ff5252;
+    background: linear-gradient(135deg, #d50000, #ff1744);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 0 14px rgba(255, 23, 68, 0.45);
+  }
+  .btn-invites-red:active { transform: scale(0.96); }
+  #friends-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 12, 0.84);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 60;
+    padding: 16px;
+  }
+  .friends-card {
+    width: 100%;
+    max-width: 360px;
+    max-height: 76vh;
+    background: #101622;
+    border: 2px solid rgba(255, 82, 82, 0.65);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .friends-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 900;
+    font-size: 15px;
+    color: #ff5252;
+  }
+  .friends-close {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: #fff;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .friends-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+  }
+  .friend-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .friend-name {
+    font-size: 13px;
+    font-weight: 800;
+    color: #eceff1;
+  }
+  .friend-sub {
+    font-size: 10px;
+    color: #90a4ae;
+  }
+  .friend-invite-btn {
+    padding: 6px 14px;
+    border-radius: 14px;
+    border: none;
+    background: #00e676;
+    color: #07120a;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .friend-invite-btn.sent {
+    background: #00e5ff;
+    color: #06121c;
+  }
+  #invite-toast {
+    position: fixed;
+    top: 66px;
+    right: 14px;
+    max-width: 300px;
+    background: #141c2b;
+    border: 2px solid #ff1744;
+    border-radius: 12px;
+    padding: 10px 14px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    z-index: 80;
+    display: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+  }
   #rotate-lock {
     position: fixed;
     inset: 0;
@@ -397,9 +505,22 @@
       <input class="code-box" id="join-code-input" maxlength="4" placeholder="CODE">
     </div>
     <div class="lobby-status" id="lobby-status"></div>
+    <button id="btn-open-invites" class="btn-invites-red" style="display:none;">INVITES</button>
     <button id="lobby-play-btn" style="padding:10px 30px;border:none;border-radius:24px;background:linear-gradient(135deg,#00e676,#00bfa5);color:#07120a;font-weight:900;cursor:pointer;display:none;">PLAY</button>
   </div>
 </div>
+
+<div id="friends-modal">
+  <div class="friends-card">
+    <div class="friends-hdr">
+      <span>FRIENDLIST · INVITES</span>
+      <button class="friends-close" id="btn-close-friends">✕</button>
+    </div>
+    <div class="friends-list" id="friends-list"></div>
+  </div>
+</div>
+
+<div id="invite-toast"></div>
 
 <script>
 
@@ -2582,6 +2703,7 @@ function finalizeHostRoomCode() {
   document.getElementById('join-area').style.display = 'none';
   document.getElementById('lobby-play-btn').style.display = 'none';
   document.getElementById('lobby-status').innerHTML = '<span style="font-size:26px;color:#ffd600;letter-spacing:6px;">' + roomCode + '</span><br>Waiting for Player 2...';
+  document.getElementById('btn-open-invites').style.display = 'inline-block';
   showStep('lobby');
 
   // Same-browser tab sync
@@ -2716,6 +2838,124 @@ function renderShowcase() {
   requestAnimationFrame(renderShowcase);
 }
 requestAnimationFrame(renderShowcase);
+
+// --- Friendlist Invites & Popup Dispatch ---
+const SUPABASE_FRIENDS_KEY = 'f1gp_supabase_friends_v1';
+const DEFAULT_FRIENDS = [
+  { id: 'f1', name: 'Siddharth', handle: '@mathicknight', status: 'Online' },
+  { id: 'f2', name: 'Aarav', handle: '@apex_racer', status: 'Online' },
+  { id: 'f3', name: 'Rohan', handle: '@drift_lab', status: 'In Hub' },
+  { id: 'f4', name: 'Kabir', handle: '@turbov6', status: 'Online' }
+];
+const sentInvites = new Set();
+let inviteToastTimer = null;
+
+function showInvitePopup(htmlMsg) {
+  const toast = document.getElementById('invite-toast');
+  toast.innerHTML = htmlMsg;
+  toast.style.display = 'block';
+  if (inviteToastTimer) clearTimeout(inviteToastTimer);
+  inviteToastTimer = setTimeout(() => {
+    toast.style.display = 'none';
+  }, 3600);
+}
+
+function getFriendsList() {
+  try {
+    const raw = localStorage.getItem(SUPABASE_FRIENDS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (e) {}
+  return DEFAULT_FRIENDS;
+}
+
+function renderFriendsModal() {
+  const listEl = document.getElementById('friends-list');
+  const friends = getFriendsList();
+  listEl.innerHTML = '';
+
+  friends.forEach((fr) => {
+    const row = document.createElement('div');
+    row.className = 'friend-row';
+
+    const info = document.createElement('div');
+    info.innerHTML = `<div class="friend-name">${fr.name}</div><div class="friend-sub">${fr.handle || ''} · ${fr.status || 'Friend'}</div>`;
+
+    const btn = document.createElement('button');
+    const isSent = sentInvites.has(fr.id);
+    btn.className = 'friend-invite-btn' + (isSent ? ' sent' : '');
+    btn.textContent = isSent ? 'SENT' : 'INVITE';
+
+    btn.addEventListener('click', () => {
+      if (!roomCode) {
+        showInvitePopup('Generate a room code first.');
+        return;
+      }
+      sentInvites.add(fr.id);
+      btn.classList.add('sent');
+      btn.textContent = 'SENT';
+
+      const payload = {
+        type: 'game_invite',
+        toId: fr.id,
+        toName: fr.name,
+        code: roomCode,
+        trackIdx: selectedTrackIdx,
+        carIdx: selectedCarIdx,
+        fromRole: playerRole,
+        ts: Date.now()
+      };
+      sendPvpMsg(payload);
+      try {
+        const ch = new BroadcastChannel('f1gp_invites_hub');
+        ch.postMessage(payload);
+        setTimeout(() => ch.close(), 250);
+      } catch (e) {}
+
+      showInvitePopup(
+        `<div style="color:#ff5252;font-size:11px;text-transform:uppercase;margin-bottom:2px;">Invite Sent</div>` +
+        `Sent code <span style="color:#ffd600;letter-spacing:2px;">${roomCode}</span> to <b>${fr.name}</b>.`
+      );
+    });
+
+    row.appendChild(info);
+    row.appendChild(btn);
+    listEl.appendChild(row);
+  });
+}
+
+document.getElementById('btn-open-invites').addEventListener('click', () => {
+  renderFriendsModal();
+  document.getElementById('friends-modal').style.display = 'flex';
+});
+
+document.getElementById('btn-close-friends').addEventListener('click', () => {
+  document.getElementById('friends-modal').style.display = 'none';
+});
+
+document.getElementById('friends-modal').addEventListener('click', (e) => {
+  if (e.target.id === 'friends-modal') {
+    document.getElementById('friends-modal').style.display = 'none';
+  }
+});
+
+// Listen for incoming game invites from BroadcastChannel hub as well
+if (typeof BroadcastChannel !== 'undefined') {
+  try {
+    const hubInviteCh = new BroadcastChannel('f1gp_invites_hub');
+    hubInviteCh.onmessage = (e) => {
+      const d = e.data;
+      if (d && d.type === 'game_invite' && d.fromRole !== playerRole) {
+        showInvitePopup(
+          `<div style="color:#00e676;font-size:11px;text-transform:uppercase;margin-bottom:2px;">Game Invite</div>` +
+          `Join room <span style="color:#ffd600;letter-spacing:2px;">${d.code}</span>`
+        );
+      }
+    };
+  } catch (e) {}
+}
 
 requestAnimationFrame(loop);
 </script>
