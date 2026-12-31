@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v43</title>
+<title>F1 Cockpit 3D GP v44</title>
 <style>
   * {
     box-sizing: border-box;
@@ -844,16 +844,14 @@ function updatePlayer(dt) {
 
   const distBot = Math.hypot(bot.x - player.x, bot.y - player.y);
   const wasDrsActive = player.drsActive;
-  if (input.drs && player.drsCharge > 0.5 && playerNosTimer <= 0) {
-    playerNosTimer = 5.0;
-    player.drsCharge = Math.max(0, player.drsCharge - 35);
-    playerNosCooldown = 2.0;
-  }
-  if (playerNosTimer > 0) {
-    playerNosTimer = Math.max(0, playerNosTimer - dt);
+  if (input.drs && player.drsCharge > 0.1) {
     player.drsActive = true;
+    player.drsCharge = Math.max(0, player.drsCharge - 20 * dt); // 100 -> 0 in 5.0s
+    playerNosTimer = Math.max(playerNosTimer, 0.25);
+    playerNosCooldown = 2.0;
   } else {
     player.drsActive = false;
+    playerNosTimer = Math.max(0, playerNosTimer - dt);
     if (wasDrsActive) playerNosCooldown = 2.0;
     if (playerNosCooldown > 0) {
       playerNosCooldown = Math.max(0, playerNosCooldown - dt);
@@ -986,34 +984,43 @@ function updatePlayer(dt) {
     player.speed *= Math.pow(0.72, dt);
   }
 
-  const wallRadius = TRACK_HALF_WIDTH + CURB_WIDTH + GRASS_RUNOFF - 6;
+  const wallRadius = TRACK_HALF_WIDTH + CURB_WIDTH + GRASS_RUNOFF - 8;
   if (minD > wallRadius) {
     const nrmX = (nextX - nearestMeta.x) / (minD || 1);
     const nrmY = (nextY - nearestMeta.y) / (minD || 1);
     const tx = nearestMeta.ux;
     const ty = nearestMeta.uy;
 
-    player.x = nearestMeta.x + nrmX * (wallRadius - 4);
-    player.y = nearestMeta.y + nrmY * (wallRadius - 4);
+    player.x = nearestMeta.x + nrmX * (wallRadius - 2);
+    player.y = nearestMeta.y + nrmY * (wallRadius - 2);
 
     const vDotN = player.vx * nrmX + player.vy * nrmY;
-    const curSpd = Math.hypot(player.vx, player.vy);
-    const slideSpd = Math.max(curSpd * 0.94, Math.abs(player.speed) * 0.92);
+    const vDotT = player.vx * tx + player.vy * ty;
+    const isHeadOnWall = Math.cos(player.heading - nearestMeta.heading) < -0.35;
 
-    if (vDotN > 20) {
-      const impact = Math.min(2.0, vDotN / 150);
+    if (vDotN > 15) {
+      const impact = Math.min(2.2, vDotN / 140);
       spawnSparks(player.x + nrmX * 16, player.y + nrmY * 16, 14, Math.floor(6 + impact * 8), impact);
-      camShake = Math.max(camShake, 4.0 * impact);
+      camShake = Math.max(camShake, 4.5 * impact);
     }
 
-    player.vx = tx * slideSpd - nrmX * 56;
-    player.vy = ty * slideSpd - nrmY * 56;
-    player.speed = Math.max(player.speed * 0.96, slideSpd * 0.96);
+    if (isHeadOnWall) {
+      // Smooth damped rebound along normal without lateral slip-glitch
+      player.vx = -nrmX * Math.max(80, Math.abs(vDotN) * 0.35);
+      player.vy = -nrmY * Math.max(80, Math.abs(vDotN) * 0.35);
+      player.speed = -Math.min(140, Math.abs(player.speed) * 0.28);
+      player.yawRate = 0;
+    } else {
+      const slideT = vDotT * 0.96;
+      player.vx = tx * slideT - nrmX * Math.max(0, vDotN * 0.12);
+      player.vy = ty * slideT - nrmY * Math.max(0, vDotN * 0.12);
+      player.speed = Math.sign(player.speed || 1) * Math.hypot(player.vx, player.vy) * 0.97;
 
-    let hDiff = nearestMeta.heading - player.heading;
-    while (hDiff > Math.PI) hDiff -= Math.PI * 2;
-    while (hDiff < -Math.PI) hDiff += Math.PI * 2;
-    player.heading += hDiff * Math.min(1, dt * 8.5);
+      let hDiff = nearestMeta.heading - player.heading;
+      while (hDiff > Math.PI) hDiff -= Math.PI * 2;
+      while (hDiff < -Math.PI) hDiff += Math.PI * 2;
+      player.heading += hDiff * Math.min(1, dt * 6.0);
+    }
   } else {
     player.x = nextX;
     player.y = nextY;
@@ -1038,19 +1045,30 @@ function updatePlayer(dt) {
     const relVy = player.vy - bot.vy;
     const sepVel = relVx * nx + relVy * ny;
     if (sepVel > 0) {
-      const restitution = 0.42;
+      const pFwdX = Math.cos(player.heading), pFwdY = Math.sin(player.heading);
+      const bFwdX = Math.cos(bot.heading), bFwdY = Math.sin(bot.heading);
+      const isHeadOnCars = (pFwdX * bFwdX + pFwdY * bFwdY) < -0.55;
+
+      const restitution = isHeadOnCars ? 0.25 : 0.42;
       const impulse = (-(1 + restitution) * sepVel) / (1 / player.mass + 1 / bot.mass);
       player.vx += (impulse / player.mass) * nx;
       player.vy += (impulse / player.mass) * ny;
       bot.vx -= (impulse / bot.mass) * nx;
       bot.vy -= (impulse / bot.mass) * ny;
 
-      const cross = nx * Math.sin(player.heading) - ny * Math.cos(player.heading);
-      player.yawRate += cross * Math.min(3.6, sepVel * 0.009);
-      bot.yawRate -= cross * Math.min(3.2, sepVel * 0.009);
-
-      player.speed = Math.hypot(player.vx, player.vy) * Math.sign(player.speed || 1);
-      bot.speed = Math.hypot(bot.vx, bot.vy);
+      if (isHeadOnCars) {
+        // Dampen spin so head-on hits don't slip sideways
+        player.yawRate *= 0.2;
+        bot.yawRate *= 0.2;
+        player.speed *= -0.32;
+        bot.speed *= -0.32;
+      } else {
+        const cross = nx * Math.sin(player.heading) - ny * Math.cos(player.heading);
+        player.yawRate += cross * Math.min(2.4, sepVel * 0.006);
+        bot.yawRate -= cross * Math.min(2.2, sepVel * 0.006);
+        player.speed = Math.hypot(player.vx, player.vy) * Math.sign(player.speed || 1);
+        bot.speed = Math.hypot(bot.vx, bot.vy);
+      }
 
       const cx = (player.x + bot.x) * 0.5;
       const cy = (player.y + bot.y) * 0.5;
@@ -1492,7 +1510,7 @@ function drawYellowSedanRival(cosH, sinH, horizonY, focal) {
   const dx = bot.x - player.x;
   const dy = bot.y - player.y;
   const fwd = dx * cosH + dy * sinH;
-  if (fwd <= 24 || fwd > 4800) return;
+  if (fwd <= -160 || fwd > 4800) return;
 
   const ch = Math.cos(bot.heading);
   const sh = Math.sin(bot.heading);
@@ -2000,7 +2018,7 @@ function renderCockpitScene() {
 
   }
   // Always draw opponent car cleanly on top of the road layer (zero road flicker!)
-  if (botFwd > 24 && botFwd < 4800) {
+  if (botFwd > -160 && botFwd < 4800) {
     drawYellowSedanRival(cosH, sinH, horizonY, focal);
   }
 
