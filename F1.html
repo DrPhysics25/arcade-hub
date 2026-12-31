@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v48</title>
+<title>F1 Cockpit 3D GP v49</title>
 <style>
   * {
     box-sizing: border-box;
@@ -426,6 +426,7 @@
   }
 </style>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -2839,16 +2840,19 @@ function renderShowcase() {
 }
 requestAnimationFrame(renderShowcase);
 
-// --- Friendlist Invites & Popup Dispatch ---
-const SUPABASE_FRIENDS_KEY = 'f1gp_supabase_friends_v1';
-const DEFAULT_FRIENDS = [
-  { id: 'f1', name: 'Siddharth', handle: '@mathicknight', status: 'Online' },
-  { id: 'f2', name: 'Aarav', handle: '@apex_racer', status: 'Online' },
-  { id: 'f3', name: 'Rohan', handle: '@drift_lab', status: 'In Hub' },
-  { id: 'f4', name: 'Kabir', handle: '@turbov6', status: 'Online' }
-];
+// --- Supabase Friends Scan + Direct Invite Dispatch (matches index.html) ---
+const HUB_SUPABASE_URL = "https://fxregkmejnzyetokklve.supabase.co";
+const HUB_SUPABASE_ANON_KEY = "sb_publishable_fW8k9SIiUS9ohhqDZ9aD3w_oxxQMtDZ";
+const hubSb = (window.supabase && !HUB_SUPABASE_URL.includes("YOUR_PROJECT"))
+  ? window.supabase.createClient(HUB_SUPABASE_URL, HUB_SUPABASE_ANON_KEY)
+  : null;
+
 const sentInvites = new Set();
 let inviteToastTimer = null;
+let hubProfile = null;
+let hubInviteChannel = null;
+let scannedFriends = [];
+let friendsLoading = false;
 
 function showInvitePopup(htmlMsg) {
   const toast = document.getElementById('invite-toast');
@@ -2857,66 +2861,172 @@ function showInvitePopup(htmlMsg) {
   if (inviteToastTimer) clearTimeout(inviteToastTimer);
   inviteToastTimer = setTimeout(() => {
     toast.style.display = 'none';
-  }, 3600);
+  }, 5500);
 }
 
-function getFriendsList() {
-  try {
-    const raw = localStorage.getItem(SUPABASE_FRIENDS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    }
-  } catch (e) {}
-  return DEFAULT_FRIENDS;
+function subscribeHubInvites(username) {
+  if (!hubSb || !username) return;
+  if (hubInviteChannel) hubSb.removeChannel(hubInviteChannel);
+  hubInviteChannel = hubSb
+    .channel(`invites-${username}`)
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "invites",
+        filter: `to_username=eq.${username}`
+      },
+      (payload) => {
+        const inv = payload.new || {};
+        const gameName = (inv.href || "").includes("F1.html") ? "F1" : "F1 Cockpit 3D GP";
+        const joinUrl = new URL(inv.href || "./F1.html", window.location.href);
+        if (inv.room) joinUrl.searchParams.set("room", inv.room);
+        showInvitePopup(
+          `<div style="color:#00e676;font-size:11px;text-transform:uppercase;margin-bottom:2px;">Game Invite</div>` +
+          `<a href="${joinUrl.toString()}" style="color:#fff;text-decoration:none;font-weight:800;">` +
+          `@${inv.from_username || 'Friend'} invites you to ${gameName} · Code <span style="color:#ffd600;letter-spacing:2px;">${inv.room || ''}</span>. Tap to join</a>`
+        );
+      }
+    )
+    .subscribe();
+}
+
+async function scanSupabaseFriends() {
+  friendsLoading = true;
+  renderFriendsModal();
+  if (!hubSb) {
+    friendsLoading = false;
+    scannedFriends = [];
+    renderFriendsModal();
+    return;
+  }
+
+  const { data: { session } } = await hubSb.auth.getSession();
+  if (!session?.user) {
+    hubProfile = null;
+    scannedFriends = [];
+    friendsLoading = false;
+    renderFriendsModal();
+    return;
+  }
+
+  const { data: prof } = await hubSb
+    .from("profiles")
+    .select("id, username")
+    .eq("id", session.user.id)
+    .maybeSingle();
+
+  hubProfile = prof || null;
+  if (hubProfile?.username) subscribeHubInvites(hubProfile.username);
+
+  if (!hubProfile) {
+    scannedFriends = [];
+    friendsLoading = false;
+    renderFriendsModal();
+    return;
+  }
+
+  const { data, error } = await hubSb
+    .from("friendships")
+    .select("friend:profiles!friendships_friend_id_fkey(id, username)")
+    .eq("user_id", hubProfile.id);
+
+  if (error) {
+    console.error(error);
+    scannedFriends = [];
+  } else {
+    scannedFriends = (data || [])
+      .map((r) => r.friend)
+      .filter((f) => f && f.username);
+  }
+  friendsLoading = false;
+  renderFriendsModal();
 }
 
 function renderFriendsModal() {
   const listEl = document.getElementById('friends-list');
-  const friends = getFriendsList();
   listEl.innerHTML = '';
 
-  friends.forEach((fr) => {
+  const hdrStatus = document.createElement('div');
+  hdrStatus.style.cssText = 'font-size:11px;color:#90a4ae;margin-bottom:4px;';
+  hdrStatus.textContent = hubProfile
+    ? `Signed in as @${hubProfile.username} · Room: ${roomCode || '----'}`
+    : 'Sign in via Arcade Hub (index.html) to load your Supabase friendlist.';
+  listEl.appendChild(hdrStatus);
+
+  if (friendsLoading) {
+    const loading = document.createElement('div');
+    loading.style.cssText = 'color:#90a4ae;font-size:12px;padding:12px 0;text-align:center;';
+    loading.textContent = 'Scanning friendlist...';
+    listEl.appendChild(loading);
+    return;
+  }
+
+  if (!scannedFriends.length) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'color:#90a4ae;font-size:12px;padding:12px 0;text-align:center;';
+    empty.textContent = hubProfile ? 'No friends found in your friendlist.' : 'Not signed in.';
+    listEl.appendChild(empty);
+    return;
+  }
+
+  scannedFriends.forEach((fr) => {
     const row = document.createElement('div');
     row.className = 'friend-row';
 
     const info = document.createElement('div');
-    info.innerHTML = `<div class="friend-name">${fr.name}</div><div class="friend-sub">${fr.handle || ''} · ${fr.status || 'Friend'}</div>`;
+    info.innerHTML = `<div class="friend-name">@${fr.username}</div><div class="friend-sub">Supabase Friend</div>`;
 
     const btn = document.createElement('button');
-    const isSent = sentInvites.has(fr.id);
+    const isSent = sentInvites.has(fr.username);
     btn.className = 'friend-invite-btn' + (isSent ? ' sent' : '');
-    btn.textContent = isSent ? 'SENT' : 'INVITE';
+    btn.textContent = isSent ? 'SENT' : 'SEND';
 
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       if (!roomCode) {
         showInvitePopup('Generate a room code first.');
         return;
       }
-      sentInvites.add(fr.id);
+      if (!hubSb || !hubProfile) {
+        showInvitePopup('Sign in via index.html first.');
+        return;
+      }
+
+      const gameLabel = activeTrack ? `F1 (${activeTrack.name})` : 'F1';
+      const inviteRow = {
+        from_username: hubProfile.username,
+        to_username: fr.username,
+        room: roomCode,
+        href: `./F1.html?room=${encodeURIComponent(roomCode)}&track=${selectedTrackIdx}`
+      };
+
+      const { error } = await hubSb.from("invites").insert(inviteRow);
+      if (error) {
+        showInvitePopup(`Failed to send: ${error.message}`);
+        return;
+      }
+
+      sentInvites.add(fr.username);
       btn.classList.add('sent');
       btn.textContent = 'SENT';
 
-      const payload = {
-        type: 'game_invite',
-        toId: fr.id,
-        toName: fr.name,
-        code: roomCode,
-        trackIdx: selectedTrackIdx,
-        carIdx: selectedCarIdx,
-        fromRole: playerRole,
-        ts: Date.now()
-      };
-      sendPvpMsg(payload);
+      // Also notify same-browser BroadcastChannel hub if open
       try {
-        const ch = new BroadcastChannel('f1gp_invites_hub');
-        ch.postMessage(payload);
+        const ch = new BroadcastChannel('arcade_hub_invites');
+        ch.postMessage({
+          from: hubProfile.username,
+          to: fr.username,
+          game: gameLabel,
+          room: roomCode,
+          href: inviteRow.href
+        });
         setTimeout(() => ch.close(), 250);
       } catch (e) {}
 
       showInvitePopup(
         `<div style="color:#ff5252;font-size:11px;text-transform:uppercase;margin-bottom:2px;">Invite Sent</div>` +
-        `Sent code <span style="color:#ffd600;letter-spacing:2px;">${roomCode}</span> to <b>${fr.name}</b>.`
+        `Sent code <span style="color:#ffd600;letter-spacing:2px;">${roomCode}</span> to <b>@${fr.username}</b> for <b>${gameLabel}</b>.`
       );
     });
 
@@ -2927,8 +3037,8 @@ function renderFriendsModal() {
 }
 
 document.getElementById('btn-open-invites').addEventListener('click', () => {
-  renderFriendsModal();
   document.getElementById('friends-modal').style.display = 'flex';
+  scanSupabaseFriends();
 });
 
 document.getElementById('btn-close-friends').addEventListener('click', () => {
@@ -2956,6 +3066,33 @@ if (typeof BroadcastChannel !== 'undefined') {
     };
   } catch (e) {}
 }
+
+(function initFromQuery() {
+  const params = new URLSearchParams(window.location.search);
+  const qRoom = (params.get('room') || '').trim().toUpperCase();
+  const qTrack = parseInt(params.get('track') || '', 10);
+  if (!Number.isNaN(qTrack) && qTrack >= 0 && qTrack < TRACKS.length) {
+    loadTrack(qTrack);
+    resetCarsOnly();
+  }
+  if (qRoom) {
+    raceMode = 'player';
+    playerRole = 2;
+    roomCode = qRoom;
+    showStep('lobby');
+    document.querySelector('#lobby-screen .action-row').style.display = 'none';
+    document.getElementById('join-area').style.display = 'block';
+    document.getElementById('join-code-input').value = qRoom;
+    const lp = document.getElementById('lobby-play-btn');
+    lp.textContent = 'JOIN';
+    lp.style.display = 'inline-block';
+  }
+  if (hubSb) {
+    hubSb.auth.getSession().then(({ data }) => {
+      if (data?.session?.user) scanSupabaseFriends();
+    });
+  }
+})();
 
 requestAnimationFrame(loop);
 </script>
