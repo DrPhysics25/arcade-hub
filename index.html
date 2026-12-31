@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Arcade Hub — Pick Your Game</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #0b0e14;
@@ -52,7 +53,7 @@
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 0.85rem 1.1rem;
-      margin-bottom: 1.75rem;
+      margin-bottom: 1.25rem;
     }
 
     .user-pill { display: flex; align-items: center; gap: 0.6rem; font-size: 0.92rem; }
@@ -70,23 +71,77 @@
     }
     button.btn { cursor: pointer; font-weight: 700; background: #1c273d; }
     button.btn.primary { background: var(--accent-g); border-color: transparent; color: #fff; }
+    button.btn.f1-inv { background: var(--accent-i); border-color: transparent; color: #faf5ff; }
     button.btn.small { padding: 0.35rem 0.65rem; font-size: 0.8rem; }
 
-    .social-panel {
+    .auth-card {
       display: none;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 16px;
       padding: 1rem 1.15rem;
-      margin-bottom: 1.75rem;
+      margin-bottom: 1.5rem;
     }
-    .social-panel.open { display: block; }
-    .social-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.65rem; }
-    .friends-list { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.85rem; }
-    .friend-chip {
-      display: flex; align-items: center; gap: 0.5rem;
-      background: #0d121c; border: 1px solid var(--border);
-      border-radius: 999px; padding: 0.35rem 0.75rem; font-size: 0.85rem;
+    .auth-card.open { display: block; }
+    .auth-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.65rem; }
+
+    /* Slide-out Invite Side Tab */
+    .side-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 40;
+    }
+    .side-backdrop.open { display: block; }
+
+    .invite-drawer {
+      position: fixed;
+      top: 0;
+      right: -410px;
+      width: min(410px, 94vw);
+      height: 100vh;
+      background: #101624;
+      border-left: 1px solid var(--border);
+      z-index: 45;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      transition: right 0.22s ease;
+      box-shadow: -16px 0 40px rgba(0, 0, 0, 0.45);
+    }
+    .invite-drawer.open { right: 0; }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.7rem;
+    }
+
+    .invite-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    .invite-table th,
+    .invite-table td {
+      padding: 0.62rem 0.35rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    .invite-table th {
+      color: var(--muted);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .invite-table td:not(:first-child),
+    .invite-table th:not(:first-child) {
+      text-align: right;
     }
 
     .invite-toast {
@@ -95,12 +150,12 @@
       right: 16px;
       bottom: 16px;
       z-index: 50;
-      max-width: 340px;
+      max-width: 350px;
       background: #141c2e;
       border: 1px solid var(--accent-g);
       border-radius: 14px;
       padding: 0.9rem 1rem;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
     }
     .invite-toast.show { display: block; }
 
@@ -175,21 +230,21 @@
         <span class="dot"></span>
         <span id="userLabel">Guest</span>
       </div>
-      <div class="controls" id="authControls">
-        <input id="usernameInput" placeholder="Username (e.g. DrPhysics25)" maxlength="24" />
-        <button class="btn primary" id="signInBtn" type="button">Sign In</button>
-        <button class="btn" id="toggleFriendsBtn" type="button" style="display:none;">Friends (0)</button>
+      <div class="controls">
+        <button class="btn" id="openAccountBtn" type="button">Account</button>
+        <button class="btn primary" id="openInviteDrawerBtn" type="button">Invite Tab</button>
         <button class="btn" id="signOutBtn" type="button" style="display:none;">Sign Out</button>
       </div>
     </div>
 
-    <section class="social-panel" id="socialPanel" aria-label="Friends and invites">
-      <strong>Friends List</strong> (local browser storage + same-device tab invites)
-      <div class="social-row">
-        <input id="friendInput" placeholder="Add friend username" maxlength="24" />
-        <button class="btn primary" id="addFriendBtn" type="button">Add Friend</button>
+    <section class="auth-card" id="authCard" aria-label="Account Sign In">
+      <strong>Account</strong>
+      <div class="auth-row">
+        <input id="emailInput" type="email" placeholder="Email" autocomplete="email" />
+        <input id="passwordInput" type="password" placeholder="Password (6+ chars)" autocomplete="current-password" />
+        <input id="usernameInput" placeholder="Username (e.g. DrPhysics25)" maxlength="24" />
+        <button class="btn primary" id="signInBtn" type="button">Sign In / Sign Up</button>
       </div>
-      <div class="friends-list" id="friendsList"></div>
     </section>
 
     <header>
@@ -238,155 +293,303 @@
     </section>
 
     <footer>
-      Tip: Press <kbd>1</kbd>–<kbd>9</kbd> on your keyboard for a quick start. Accounts &amp; friends are local-only without a backend.
+      Tip: Press <kbd>1</kbd>–<kbd>9</kbd> on your keyboard for a quick start.
     </footer>
   </main>
 
+  <div class="side-backdrop" id="sideBackdrop"></div>
+
+  <aside class="invite-drawer" id="inviteDrawer" aria-label="Game Invites Side Tab">
+    <div class="drawer-head">
+      <div>
+        <strong>Invite Tab</strong>
+        <div id="drawerMeLabel" style="font-size:0.78rem;color:var(--muted);">Sign in to invite</div>
+      </div>
+      <button class="btn small" id="closeInviteDrawerBtn" type="button">✕</button>
+    </div>
+
+    <div style="display:flex;gap:0.45rem;">
+      <input id="friendInput" placeholder="Add friend username" maxlength="24" style="flex:1;" />
+      <button class="btn primary small" id="addFriendBtn" type="button">Add</button>
+    </div>
+
+    <div style="overflow-y:auto;flex:1;">
+      <table class="invite-table">
+        <thead>
+          <tr>
+            <th>Friend</th>
+            <th>Shadow Potato</th>
+            <th>F1</th>
+          </tr>
+        </thead>
+        <tbody id="inviteRowsBody">
+          <tr>
+            <td colspan="3" style="color:var(--muted);text-align:center;">Sign in and add friends.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </aside>
+
   <div class="invite-toast" id="inviteToast">
-    <div id="inviteText" style="font-size:0.9rem;margin-bottom:0.6rem;"></div>
-    <div style="display:flex;gap:0.4rem;">
-      <a class="btn primary small" id="inviteAcceptLink" href="./Fight.html" style="text-decoration:none;">Join Fight</a>
+    <a id="inviteAcceptLink" href="./Fight.html" style="color:var(--text);text-decoration:none;font-size:0.92rem;font-weight:700;display:block;margin-bottom:0.55rem;"></a>
+    <div style="display:flex;justify-content:flex-end;">
       <button class="btn small" id="inviteDismissBtn" type="button">Dismiss</button>
     </div>
   </div>
 
   <script>
-    const SESSION_KEY = "arcade_hub_user_v1";
-    const ACCOUNTS_KEY = "arcade_hub_accounts_v1";
+    const SUPABASE_URL = "https://fxregkmejnzyetokklve.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_fW8k9SIiUS9ohhqDZ9aD3w_oxxQMtDZ";
+    const sb = (window.supabase && !SUPABASE_URL.includes("YOUR_PROJECT"))
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
     const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("arcade_hub_invites") : null;
 
     const userLabel = document.getElementById("userLabel");
+    const openAccountBtn = document.getElementById("openAccountBtn");
+    const authCard = document.getElementById("authCard");
+    const emailInput = document.getElementById("emailInput");
+    const passwordInput = document.getElementById("passwordInput");
     const usernameInput = document.getElementById("usernameInput");
     const signInBtn = document.getElementById("signInBtn");
     const signOutBtn = document.getElementById("signOutBtn");
-    const toggleFriendsBtn = document.getElementById("toggleFriendsBtn");
-    const socialPanel = document.getElementById("socialPanel");
+
+    const inviteDrawer = document.getElementById("inviteDrawer");
+    const sideBackdrop = document.getElementById("sideBackdrop");
+    const openInviteDrawerBtn = document.getElementById("openInviteDrawerBtn");
+    const closeInviteDrawerBtn = document.getElementById("closeInviteDrawerBtn");
+    const drawerMeLabel = document.getElementById("drawerMeLabel");
     const friendInput = document.getElementById("friendInput");
     const addFriendBtn = document.getElementById("addFriendBtn");
-    const friendsList = document.getElementById("friendsList");
+    const inviteRowsBody = document.getElementById("inviteRowsBody");
+
     const inviteToast = document.getElementById("inviteToast");
-    const inviteText = document.getElementById("inviteText");
     const inviteAcceptLink = document.getElementById("inviteAcceptLink");
     const inviteDismissBtn = document.getElementById("inviteDismissBtn");
 
-    function loadAccounts() {
-      try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}"); } catch (_) { return {}; }
+    let myProfile = null;
+    let inviteChannel = null;
+
+    function setDrawerOpen(open) {
+      inviteDrawer.classList.toggle("open", open);
+      sideBackdrop.classList.toggle("open", open);
     }
-    function saveAccounts(data) {
-      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(data));
-    }
-    function currentUser() {
-      return localStorage.getItem(SESSION_KEY) || "";
-    }
+
     function makeRoomCode() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       return Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
     }
 
-    function renderAuth() {
-      const me = currentUser();
-      const accounts = loadAccounts();
-      if (me) {
-        if (!accounts[me]) accounts[me] = { friends: [] };
-        saveAccounts(accounts);
-        userLabel.textContent = `Signed in as ${me}`;
-        usernameInput.style.display = "none";
-        signInBtn.style.display = "none";
-        signOutBtn.style.display = "";
-        toggleFriendsBtn.style.display = "";
-        toggleFriendsBtn.textContent = `Friends (${accounts[me].friends.length})`;
-        renderFriends(accounts[me].friends);
-      } else {
-        userLabel.textContent = "Guest";
-        usernameInput.style.display = "";
-        signInBtn.style.display = "";
-        signOutBtn.style.display = "none";
-        toggleFriendsBtn.style.display = "none";
-        socialPanel.classList.remove("open");
-      }
+    function showInvitePopup(fromUser, gameName, room, href) {
+      const url = new URL(href, window.location.href);
+      if (room && !url.searchParams.get("room")) url.searchParams.set("room", room);
+      inviteAcceptLink.href = url.toString();
+      inviteAcceptLink.textContent = `${fromUser} invites you to ${gameName}. Click here to join`;
+      inviteToast.classList.add("show");
     }
 
-    function renderFriends(friends) {
-      friendsList.innerHTML = "";
-      if (!friends.length) {
-        friendsList.innerHTML = '<span style="color:var(--muted);font-size:0.85rem;">No friends added yet.</span>';
+    function renderInviteRows(friends) {
+      drawerMeLabel.textContent = myProfile ? `Signed in as @${myProfile.username}` : "Guest (sign in to send)";
+      if (!friends || !friends.length) {
+        inviteRowsBody.innerHTML = `<tr><td colspan="3" style="color:var(--muted);text-align:center;">No friends yet.</td></tr>`;
         return;
       }
-      friends.forEach((f) => {
-        const chip = document.createElement("div");
-        chip.className = "friend-chip";
-        chip.innerHTML = `<span>@${f}</span>`;
-        const inv = document.createElement("button");
-        inv.type = "button";
-        inv.className = "btn primary small";
-        inv.textContent = "Invite";
-        inv.addEventListener("click", () => inviteFriend(f));
-        chip.appendChild(inv);
-        friendsList.appendChild(chip);
+      inviteRowsBody.innerHTML = "";
+      friends.forEach((friendName) => {
+        const tr = document.createElement("tr");
+
+        const nameTd = document.createElement("td");
+        nameTd.textContent = `@${friendName}`;
+
+        const potatoTd = document.createElement("td");
+        const potatoBtn = document.createElement("button");
+        potatoBtn.type = "button";
+        potatoBtn.className = "btn primary small";
+        potatoBtn.textContent = "Invite";
+        potatoBtn.addEventListener("click", () => sendGameInvite(friendName, "Shadow Potato", "./Fight.html"));
+        potatoTd.appendChild(potatoBtn);
+
+        const f1Td = document.createElement("td");
+        const f1Btn = document.createElement("button");
+        f1Btn.type = "button";
+        f1Btn.className = "btn f1-inv small";
+        f1Btn.textContent = "Invite";
+        f1Btn.addEventListener("click", () => sendGameInvite(friendName, "F1", "./F1.html"));
+        f1Td.appendChild(f1Btn);
+
+        tr.append(nameTd, potatoTd, f1Td);
+        inviteRowsBody.appendChild(tr);
       });
     }
 
-    async function inviteFriend(friend) {
-      const me = currentUser();
-      if (!me) return;
+    async function sendGameInvite(friendUsername, gameName, gameFile) {
+      if (!myProfile) return alert("Sign in first via Account.");
       const room = makeRoomCode();
-      const url = new URL("./Fight.html", window.location.href);
+      const url = new URL(gameFile, window.location.href);
       url.searchParams.set("room", room);
-      url.searchParams.set("to", friend);
-      url.searchParams.set("from", me);
+      url.searchParams.set("from", myProfile.username);
+      url.searchParams.set("to", friendUsername);
+
+      if (sb) {
+        const { error } = await sb.from("invites").insert({
+          from_username: myProfile.username,
+          to_username: friendUsername,
+          room,
+          href: `${url.pathname}${url.search}`
+        });
+        if (error) return alert(error.message);
+      }
 
       if (channel) {
-        channel.postMessage({ from: me, to: friend, room, href: url.toString() });
+        channel.postMessage({
+          from: myProfile.username,
+          to: friendUsername,
+          game: gameName,
+          room,
+          href: url.toString()
+        });
       }
-      try {
-        await navigator.clipboard.writeText(url.toString());
-        alert(`Invite link for @${friend} (room ${room}) copied! Note: remote phones still need the link/code because there is no server.`);
-      } catch (_) {
-        window.location.href = url.toString();
-      }
+
+      setDrawerOpen(false);
+      window.location.href = url.toString();
     }
 
-    signInBtn.addEventListener("click", () => {
-      const name = usernameInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
-      if (!name) return;
-      localStorage.setItem(SESSION_KEY, name);
+    function subscribeToInvites(username) {
+      if (!sb) return;
+      if (inviteChannel) sb.removeChannel(inviteChannel);
+
+      inviteChannel = sb
+        .channel(`invites-${username}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "invites",
+            filter: `to_username=eq.${username}`
+          },
+          (payload) => {
+            const inv = payload.new;
+            const gameName = (inv.href || "").includes("F1.html") ? "F1" : "Shadow Potato";
+            showInvitePopup(inv.from_username, gameName, inv.room, inv.href || "./Fight.html");
+          }
+        )
+        .subscribe();
+    }
+
+    async function loadFriends() {
+      if (!sb || !myProfile) return renderInviteRows([]);
+      const { data, error } = await sb
+        .from("friendships")
+        .select("friend:profiles!friendships_friend_id_fkey(username)")
+        .eq("user_id", myProfile.id);
+      if (error) return console.error(error);
+      const names = (data || []).map((r) => r.friend?.username).filter(Boolean);
+      renderInviteRows(names);
+    }
+
+    async function refreshSession() {
+      if (!sb) {
+        userLabel.textContent = "Guest (add Supabase keys)";
+        renderInviteRows([]);
+        return;
+      }
+
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session?.user) {
+        myProfile = null;
+        if (inviteChannel) { sb.removeChannel(inviteChannel); inviteChannel = null; }
+        userLabel.textContent = "Guest";
+        signOutBtn.style.display = "none";
+        renderInviteRows([]);
+        return;
+      }
+
+      const { data: prof } = await sb
+        .from("profiles")
+        .select("id, username, scores")
+        .eq("id", session.user.id)
+        .single();
+
+      myProfile = prof || null;
+      userLabel.textContent = prof ? `Signed in as @${prof.username}` : session.user.email;
+      signOutBtn.style.display = "";
+      authCard.classList.remove("open");
+
+      await loadFriends();
+      if (prof) subscribeToInvites(prof.username);
+    }
+
+    openAccountBtn.addEventListener("click", () => authCard.classList.toggle("open"));
+    openInviteDrawerBtn.addEventListener("click", () => setDrawerOpen(true));
+    closeInviteDrawerBtn.addEventListener("click", () => setDrawerOpen(false));
+    sideBackdrop.addEventListener("click", () => setDrawerOpen(false));
+    inviteDismissBtn.addEventListener("click", () => inviteToast.classList.remove("show"));
+
+    signInBtn.addEventListener("click", async () => {
+      if (!sb) return alert("Set SUPABASE_URL and SUPABASE_ANON_KEY first.");
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      const cleanName = usernameInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+      if (!email || !password) return alert("Enter email and password.");
+
+      let { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        const signUp = await sb.auth.signUp({ email, password });
+        if (signUp.error) return alert(signUp.error.message);
+        data = signUp.data;
+      }
+      const user = data?.user;
+      if (!user) return alert("Check your email to confirm your account.");
+
+      if (cleanName) {
+        const { error: profErr } = await sb
+          .from("profiles")
+          .upsert({ id: user.id, username: cleanName }, { onConflict: "id" });
+        if (profErr) return alert(profErr.message);
+      }
+      emailInput.value = "";
+      passwordInput.value = "";
       usernameInput.value = "";
-      renderAuth();
+      await refreshSession();
     });
 
-    signOutBtn.addEventListener("click", () => {
-      localStorage.removeItem(SESSION_KEY);
-      renderAuth();
+    signOutBtn.addEventListener("click", async () => {
+      if (!sb) return;
+      await sb.auth.signOut();
+      await refreshSession();
     });
 
-    toggleFriendsBtn.addEventListener("click", () => {
-      socialPanel.classList.toggle("open");
-    });
+    addFriendBtn.addEventListener("click", async () => {
+      if (!sb || !myProfile) return alert("Sign in first.");
+      const targetName = friendInput.value.trim();
+      if (!targetName || targetName === myProfile.username) return;
 
-    addFriendBtn.addEventListener("click", () => {
-      const me = currentUser();
-      const friend = friendInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, "");
-      if (!me || !friend || friend === me) return;
-      const accounts = loadAccounts();
-      accounts[me] = accounts[me] || { friends: [] };
-      if (!accounts[me].friends.includes(friend)) accounts[me].friends.push(friend);
-      saveAccounts(accounts);
+      const { data: target, error } = await sb
+        .from("profiles")
+        .select("id, username")
+        .eq("username", targetName)
+        .single();
+      if (error || !target) return alert("Username not found.");
+
+      const { error: insErr } = await sb
+        .from("friendships")
+        .insert({ user_id: myProfile.id, friend_id: target.id });
+      if (insErr && insErr.code !== "23505") return alert(insErr.message);
+
       friendInput.value = "";
-      renderAuth();
+      await loadFriends();
     });
 
     if (channel) {
       channel.addEventListener("message", (ev) => {
-        const me = currentUser();
         const msg = ev.data || {};
-        if (!me || msg.to !== me) return;
-        inviteText.textContent = `@${msg.from} invited you to Shadow Potato (Room ${msg.room}).`;
-        inviteAcceptLink.href = msg.href;
-        inviteToast.classList.add("show");
+        if (!myProfile || msg.to !== myProfile.username) return;
+        showInvitePopup(msg.from, msg.game || "Shadow Potato", msg.room, msg.href || "./Fight.html");
       });
     }
-
-    inviteDismissBtn.addEventListener("click", () => inviteToast.classList.remove("show"));
 
     document.addEventListener("keydown", (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -401,7 +604,8 @@
       if (id) window.location.href = document.getElementById(id).href;
     });
 
-    renderAuth();
+    if (sb) sb.auth.onAuthStateChange(() => refreshSession());
+    refreshSession();
   </script>
 </body>
 </html>
