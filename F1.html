@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v40</title>
+<title>F1 Cockpit 3D GP v41</title>
 <style>
   * {
     box-sizing: border-box;
@@ -695,6 +695,9 @@ let playerOvertakePending = false;
 let botOvertakePending = false;
 let prevPlayerAheadByBumper = false;
 let prevBotAheadByBumper = false;
+let playerLastP1Time = -999;
+let botLastP1Time = -999;
+let currentPosP1 = 'player';
 let pos2CatchBonus = 0; // in world speed units, ramps at ~2 km/h per second (~7.15/s)
 let playerCatchBonus = 0; // +2 km/h per second while behind bot until overtaking
 let randomBoostTimer = 0;
@@ -773,6 +776,9 @@ function resetCarsOnly() {
   botOvertakePending = false;
   prevPlayerAheadByBumper = false;
   prevBotAheadByBumper = false;
+  playerLastP1Time = -999;
+  botLastP1Time = -999;
+  currentPosP1 = 'player';
   pos2CatchBonus = 0;
   playerCatchBonus = 0;
   randomBoostTimer = 0;
@@ -1019,13 +1025,26 @@ function updatePlayer(dt) {
     playerOvertakenBot = true;
   }
 
-  // Bumper-past-hood overtake check (car length ~92 units, hood/bumper threshold ~68 units)
+  // Bumper-past-hood check (car length ~92 units, hood/bumper threshold ~68 units)
   const pFx = Math.cos(player.heading), pFy = Math.sin(player.heading);
   const bFx = Math.cos(bot.heading), bFy = Math.sin(bot.heading);
   const playerRelAlongBot = (player.x - bot.x) * bFx + (player.y - bot.y) * bFy;
   const botRelAlongPlayer = (bot.x - player.x) * pFx + (bot.y - player.y) * pFy;
   const playerPassedHood = playerRelAlongBot > 68 && player.progress >= bot.progress - 1;
   const botPassedHood = botRelAlongPlayer > 68 && bot.progress >= player.progress - 1;
+
+  // Position P1 is only awarded when one car's bumper is ahead of the other's hood
+  if (playerPassedHood && !botPassedHood) {
+    currentPosP1 = 'player';
+  } else if (botPassedHood && !playerPassedHood) {
+    currentPosP1 = 'bot';
+  }
+
+  if (currentPosP1 === 'player') {
+    playerLastP1Time = raceTime;
+  } else {
+    botLastP1Time = raceTime;
+  }
 
   if (playerPassedHood && !prevPlayerAheadByBumper) {
     playerOvertakePending = true;
@@ -1042,14 +1061,24 @@ function updatePlayer(dt) {
     playerOvertakeDelay -= dt;
     if (playerOvertakeDelay <= 0) {
       playerOvertakePending = false;
-      playerBoostTimer = 5.0;
+      // Only grant 400 km/h boost if player was NOT P1 in the past 5 seconds
+      const wasP1Recently = (raceTime - playerLastP1Time) <= 5.0 && lastLeader === 'player';
+      if (!wasP1Recently) {
+        playerBoostTimer = 5.0;
+      }
+      lastLeader = 'player';
     }
   }
   if (botOvertakePending) {
     botOvertakeDelay -= dt;
     if (botOvertakeDelay <= 0) {
       botOvertakePending = false;
-      botBoostTimer = 5.0;
+      // Only grant 400 km/h boost if bot was NOT P1 in the past 5 seconds
+      const wasP1Recently = (raceTime - botLastP1Time) <= 5.0 && lastLeader === 'bot';
+      if (!wasP1Recently) {
+        botBoostTimer = 5.0;
+      }
+      lastLeader = 'bot';
     }
   }
 }
@@ -1958,7 +1987,7 @@ function drawMinimap() {
 }
 
 function updateHUD() {
-  const isP1 = player.progress >= bot.progress;
+  const isP1 = currentPosP1 === 'player';
   const posEl = document.getElementById('hud-pos');
   posEl.textContent = isP1 ? 'P1 / 2' : 'P2 / 2';
   posEl.className = 'hud-val ' + (isP1 ? 'pos-p1' : 'pos-p2');
