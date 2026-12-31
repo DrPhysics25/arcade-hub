@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v34</title>
+<title>F1 Cockpit 3D GP v35</title>
 <style>
   * {
     box-sizing: border-box;
@@ -815,10 +815,18 @@ function updatePlayer(dt) {
     }
   }
 
-  const boostBonus = playerBoostTimer > 0 ? 18 * kmhUnit : 0;
-  const randPlayerBonus = (randomBoostTimer > 0 && randomBoostTarget === 'player') ? 5 * kmhUnit : 0;
-  const nosBonus = player.drsActive ? 95 * kmhUnit : 0;
-  const topSpd = player.maxSpeed + nosBonus + boostBonus + playerCatchBonus + randPlayerBonus;
+  const base350 = 350 * kmhUnit;
+  const overtake400 = 400 * kmhUnit;
+  let playerCap = base350;
+  if (playerBoostTimer > 0) {
+    playerCap = overtake400; // overtaker gets 400 km/h for 5s
+  } else if (botBoostTimer > 0) {
+    playerCap = base350; // overtaken gets capped to 350 km/h for 5s
+  } else if (playerIsPos2) {
+    playerCap = base350 + playerCatchBonus; // +2 km/h per second while behind
+  }
+  const nosBonus = player.drsActive ? 55 * kmhUnit : 0;
+  const topSpd = playerCap + nosBonus;
   const speedRatio = Math.max(0, player.speed / topSpd);
   player.braking = false;
 
@@ -826,8 +834,7 @@ function updatePlayer(dt) {
     const gearFactor = speedRatio < 0.25 ? 1.35 : (speedRatio < 0.7 ? 1.12 : 0.92);
     const accelThrust = 460 * gearFactor;
     const nosMultiplier = player.drsActive ? 2.0 : 1.0;
-    const kmhAccelBoost = playerBoostTimer > 0 ? (10 * (player.maxSpeed / 330)) : 0;
-    const thrust = accelThrust * nosMultiplier + kmhAccelBoost;
+    const thrust = accelThrust * nosMultiplier;
     player.speed += thrust * dt;
   } else if (input.brake) {
     player.braking = true;
@@ -1054,16 +1061,24 @@ function updateBot(dt) {
   const botBoostBonus = botBoostTimer > 0 ? 10 * botKmhUnit : 0;
   const randBotBonus = (randomBoostTimer > 0 && randomBoostTarget === 'bot') ? 5 * botKmhUnit : 0;
 
-  const baseTop = playerOvertakenBot ? player.maxSpeed * 1.03 : player.maxSpeed * 0.94;
-  const botTop = (baseTop + overtakeBoost * 0.65 + rubberBand * 0.55 + exitSurge + paceWave + mistakeSpeedPenalty + pos2CatchBonus + botBoostBonus + randBotBonus) * (0.38 + 0.62 * launchRamp);
+  const base350Bot = 350 * botKmhUnit;
+  const overtake400Bot = 400 * botKmhUnit;
+  let botCap = base350Bot;
+  if (botBoostTimer > 0) {
+    botCap = overtake400Bot; // bot overtaker gets 400 km/h for 5s
+  } else if (playerBoostTimer > 0) {
+    botCap = base350Bot; // bot overtaken capped to 350 km/h for 5s
+  } else if (botIsPos2) {
+    botCap = base350Bot + pos2CatchBonus; // +2 km/h per second while behind
+  }
+  const botTop = (botCap + mistakeSpeedPenalty * 0.4) * (0.38 + 0.62 * launchRamp);
 
-  const cornerCap = maxCurve > 0.34 ? (isMakingMistake ? 0.62 : 0.73) : (maxCurve > 0.18 ? 0.87 : 1.03);
+  const cornerCap = maxCurve > 0.34 ? (isMakingMistake ? 0.66 : 0.78) : (maxCurve > 0.18 ? 0.90 : 1.0);
   const targetSpd = botTop * cornerCap;
 
   bot.braking = bot.speed > targetSpd + 65;
-  const botKmhAccelBoost = botBoostTimer > 0 ? (10 * botKmhUnit) : 0;
-  const accelRate = bot.speed < targetSpd ? (botBoostTimer > 0 ? 4.6 : 2.9) : 4.5;
-  bot.speed += ((targetSpd - bot.speed) * Math.min(1, dt * accelRate)) + botKmhAccelBoost * dt;
+  const accelRate = bot.speed < targetSpd ? 2.9 : 4.5;
+  bot.speed += (targetSpd - bot.speed) * Math.min(1, dt * accelRate);
 
   bot.vx = Math.cos(bot.heading) * bot.speed;
   bot.vy = Math.sin(bot.heading) * bot.speed;
@@ -1297,7 +1312,7 @@ function drawComicBox(botX, botY, ch, sh, nx, ny, along0, along1, across0, acros
   }
 }
 
-// Clean, solid 3D rival car (unified chassis + cabin + rear/front faces, zero floating slabs)
+// Clean, cohesive low-poly 3D rival car (proper wheel arches, no detached legs/slabs)
 function drawYellowSedanRival(cosH, sinH, horizonY, focal) {
   const dx = bot.x - player.x;
   const dy = bot.y - player.y;
@@ -1313,52 +1328,44 @@ function drawYellowSedanRival(cosH, sinH, horizonY, focal) {
     : '#ffd600';
   const rivalRoof = (typeof raceMode !== 'undefined' && raceMode === 'player' && typeof CARS !== 'undefined' && CARS[p2CarIdx])
     ? CARS[p2CarIdx].accent
-    : '#ffee58';
+    : '#ffe57f';
 
-  const inkW = Math.max(1.4, Math.min(2.6, (focal / fwd) * 0.9));
-
-  function pt(a, s, z) {
-    return project3D(bot.x + ch * a + nx * s, bot.y + sh * a + ny * s, z, cosH, sinH, horizonY, focal);
+  function cPt(a, s, z) {
+    return toCam(bot.x + ch * a + nx * s, bot.y + sh * a + ny * s, z, cosH, sinH);
   }
 
-  // Ground contact shadow
-  fillQuad(pt(-54, 40, 0.5), pt(-54, -40, 0.5), pt(54, -40, 0.5), pt(54, 40, 0.5), 'rgba(5, 8, 12, 0.55)');
+  // Contact shadow on asphalt
+  fillQuadCam(cPt(-52, 36, 0.4), cPt(-52, -36, 0.4), cPt(52, -36, 0.4), cPt(52, 36, 0.4), horizonY, focal, 'rgba(0,0,0,0.55)');
 
-  // Wheels tucked cleanly underneath body
-  for (const [a0, a1, s] of [[-40, -20, 34], [-40, -20, -34], [20, 40, 34], [20, 40, -34]]) {
-    const wSide = s > 0 ? 1 : -1;
-    fillQuad(pt(a0, wSide * 26, 2), pt(a1, wSide * 26, 2), pt(a1, wSide * 26, 20), pt(a0, wSide * 26, 20), '#151921', '#090b0f');
-    fillQuad(pt(a0, wSide * 37, 2), pt(a1, wSide * 37, 2), pt(a1, wSide * 37, 20), pt(a0, wSide * 37, 20), '#10131a', '#090b0f');
-    fillQuad(pt(a0, wSide * 26, 20), pt(a1, wSide * 26, 20), pt(a1, wSide * 37, 20), pt(a0, wSide * 37, 20), '#242b36', '#090b0f');
-  }
-
-  // Determine which side is visible from camera
   const relRight = -dx * sinH + dy * cosH;
-  const showLeftSide = relRight < -8;
-  const showRightSide = relRight > 8;
 
-  // Main chassis side (only draw the visible side to avoid any overlapping outlines)
-  if (showLeftSide) {
-    fillQuad(pt(-50, 33, 8), pt(50, 33, 8), pt(50, 33, 28), pt(-50, 33, 28), rivalColor, '#090b0f');
-    fillQuad(pt(-32, 27, 28), pt(22, 27, 28), pt(16, 27, 46), pt(-26, 27, 46), '#1e3548', '#090b0f');
+  // Side body + recessed wheel cutouts (strictly flush with chassis)
+  if (relRight < -6) {
+    fillQuadCam(cPt(-48, 32, 8), cPt(48, 32, 8), cPt(48, 32, 27), cPt(-48, 32, 27), horizonY, focal, rivalColor, '#0d1015');
+    // Rear & front wheel arches
+    fillQuadCam(cPt(-40, 32.5, 0), cPt(-22, 32.5, 0), cPt(-22, 32.5, 16), cPt(-40, 32.5, 16), horizonY, focal, '#161a22', '#0d1015');
+    fillQuadCam(cPt(22, 32.5, 0), cPt(40, 32.5, 0), cPt(40, 32.5, 16), cPt(22, 32.5, 16), horizonY, focal, '#161a22', '#0d1015');
+    // Side window
+    fillQuadCam(cPt(-28, 27, 27), cPt(18, 27, 27), cPt(13, 27, 43), cPt(-24, 27, 43), horizonY, focal, '#1d3448', '#0d1015');
+  } else if (relRight > 6) {
+    fillQuadCam(cPt(48, -32, 8), cPt(-48, -32, 8), cPt(-48, -32, 27), cPt(48, -32, 27), horizonY, focal, rivalColor, '#0d1015');
+    fillQuadCam(cPt(40, -32.5, 0), cPt(22, -32.5, 0), cPt(22, -32.5, 16), cPt(40, -32.5, 16), horizonY, focal, '#161a22', '#0d1015');
+    fillQuadCam(cPt(-22, -32.5, 0), cPt(-40, -32.5, 0), cPt(-40, -32.5, 16), cPt(-22, -32.5, 16), horizonY, focal, '#161a22', '#0d1015');
+    fillQuadCam(cPt(18, -27, 27), cPt(-28, -27, 27), cPt(-24, -27, 43), cPt(13, -27, 43), horizonY, focal, '#182b3b', '#0d1015');
   }
-  if (showRightSide) {
-    fillQuad(pt(50, -33, 8), pt(-50, -33, 8), pt(-50, -33, 28), pt(50, -33, 28), rivalColor, '#090b0f');
-    fillQuad(pt(22, -27, 28), pt(-32, -27, 28), pt(-26, -27, 46), pt(16, -27, 46), '#1b2f3f', '#090b0f');
-  }
 
-  // Hood & roof top surfaces
-  fillQuad(pt(22, 33, 28), pt(50, 33, 24), pt(50, -33, 24), pt(22, -33, 28), rivalColor, '#090b0f');
-  fillQuad(pt(-26, 27, 46), pt(16, 27, 46), pt(16, -27, 46), pt(-26, -27, 46), rivalRoof, '#090b0f');
-  fillQuad(pt(-50, 33, 26), pt(-32, 27, 28), pt(-32, -27, 28), pt(-50, -33, 26), rivalColor, '#090b0f');
+  // Hood, roof, rear deck
+  fillQuadCam(cPt(18, 32, 27), cPt(48, 32, 22), cPt(48, -32, 22), cPt(18, -32, 27), horizonY, focal, rivalColor, '#0d1015');
+  fillQuadCam(cPt(-24, 27, 43), cPt(13, 27, 43), cPt(13, -27, 43), cPt(-24, -27, 43), horizonY, focal, rivalRoof, '#0d1015');
+  fillQuadCam(cPt(-48, 32, 25), cPt(-28, 27, 27), cPt(-28, -27, 27), cPt(-48, -32, 25), rivalColor, '#0d1015');
 
-  // Rear face (visible when player is behind bot)
+  // Rear bumper, rear glass, taillights
   if (fwd > 0) {
-    fillQuad(pt(-50, -33, 8), pt(-50, 33, 8), pt(-50, 33, 26), pt(-50, -33, 26), rivalColor, '#090b0f');
-    fillQuad(pt(-50, -27, 26), pt(-50, 27, 26), pt(-26, 27, 46), pt(-26, -27, 46), '#182b3a', '#090b0f');
+    fillQuadCam(cPt(-48, -32, 6), cPt(-48, 32, 6), cPt(-48, 32, 25), cPt(-48, -32, 25), horizonY, focal, rivalColor, '#0d1015');
+    fillQuadCam(cPt(-48, -27, 25), cPt(-48, 27, 25), cPt(-24, 27, 43), cPt(-24, -27, 43), horizonY, focal, '#162635', '#0d1015');
     const tlColor = bot.braking ? '#ff1744' : '#c62828';
-    fillQuad(pt(-51, 14, 15), pt(-51, 29, 15), pt(-51, 29, 22), pt(-51, 14, 22), tlColor, '#090b0f');
-    fillQuad(pt(-51, -29, 15), pt(-51, -14, 15), pt(-51, -14, 22), pt(-51, -29, 22), tlColor, '#090b0f');
+    fillQuadCam(cPt(-49, 13, 14), cPt(-49, 28, 14), cPt(-49, 28, 21), cPt(-49, 13, 21), horizonY, focal, tlColor, '#0d1015');
+    fillQuadCam(cPt(-49, -28, 14), cPt(-49, -13, 14), cPt(-49, -13, 21), cPt(-49, -28, 21), horizonY, focal, tlColor, '#0d1015');
   }
 }
 
@@ -1930,7 +1937,10 @@ bindTap('pick-bot', () => {
 });
 bindTap('pick-player', () => {
   raceMode = 'player';
-  showStep('car');
+  document.getElementById('lobby-status').textContent = '';
+  document.getElementById('lobby-play-btn').style.display = 'none';
+  document.getElementById('join-area').style.display = 'none';
+  showStep('lobby');
 });
 document.getElementById('car-prev').addEventListener('click', () => {
   selectedCarIdx = (selectedCarIdx - 1 + CARS.length) % CARS.length;
@@ -1948,11 +1958,8 @@ const origStartClick = document.getElementById('start-btn').onclick;
 const startBtnEl = document.getElementById('start-btn');
 startBtnEl.replaceWith(startBtnEl.cloneNode(true));
 document.getElementById('start-btn').addEventListener('click', () => {
-  if (raceMode === 'player') {
-    document.getElementById('lobby-status').textContent = '';
-    document.getElementById('lobby-play-btn').style.display = 'none';
-    document.getElementById('join-area').style.display = 'none';
-    showStep('lobby');
+  if (raceMode === 'player' && pvpHostSetup) {
+    finalizeHostRoomCode();
   } else {
     resetGame();
   }
@@ -2039,15 +2046,26 @@ function handlePvpMsg(msg) {
   }
 }
 
+let pvpHostSetup = false;
 document.getElementById('btn-create-game').addEventListener('click', () => {
   cleanupPvp();
   playerRole = 1;
+  pvpHostSetup = true;
+  document.getElementById('join-area').style.display = 'none';
+  document.getElementById('lobby-play-btn').style.display = 'none';
+  document.getElementById('car-confirm-btn').textContent = 'NEXT: TRACK';
+  document.getElementById('start-btn').textContent = 'GENERATE CODE';
+  showStep('car');
+});
+
+function finalizeHostRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   roomCode = '';
   for (let i = 0; i < 4; i++) roomCode += chars[Math.floor(Math.random() * chars.length)];
   document.getElementById('join-area').style.display = 'none';
   document.getElementById('lobby-play-btn').style.display = 'none';
-  document.getElementById('lobby-status').textContent = 'ROOM CODE: ' + roomCode + ' · Waiting for Player 2...';
+  document.getElementById('lobby-status').innerHTML = 'ROOM CODE: <span style="font-size:22px;color:#ffd600;letter-spacing:4px;">' + roomCode + '</span><br>Waiting for Player 2...';
+  showStep('lobby');
 
   // Same-browser tab sync
   if (typeof BroadcastChannel !== 'undefined') {
