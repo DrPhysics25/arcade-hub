@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v38</title>
+<title>F1 Cockpit 3D GP v39</title>
 <style>
   * {
     box-sizing: border-box;
@@ -1342,7 +1342,7 @@ function drawComicBox(botX, botY, ch, sh, nx, ny, along0, along1, across0, acros
   }
 }
 
-// Simple solid 3D box rival (color of Player 2's chosen car, or yellow for bot)
+// Yellow Sedan rival (shaved cube: lower hood, cabin greenhouse, rear trunk, wheels)
 function drawYellowSedanRival(cosH, sinH, horizonY, focal) {
   const dx = bot.x - player.x;
   const dy = bot.y - player.y;
@@ -1353,21 +1353,70 @@ function drawYellowSedanRival(cosH, sinH, horizonY, focal) {
   const sh = Math.sin(bot.heading);
   const nx = -sh, ny = ch;
 
-  const body = (typeof raceMode !== 'undefined' && raceMode === 'player' && typeof CARS !== 'undefined' && CARS[p2CarIdx])
-    ? CARS[p2CarIdx].body
-    : '#ffd600';
-  const inkW = Math.max(1.2, Math.min(2.6, (focal / fwd) * 0.8));
-
-  function sPt(a, s, z) {
-    return toCam(bot.x + ch * a + nx * s, bot.y + sh * a + ny * s, z, cosH, sinH);
+  function pt(along, across, z) {
+    return project3D(bot.x + ch * along + nx * across, bot.y + sh * along + ny * across, z, cosH, sinH, horizonY, focal);
   }
 
-  // Ground shadow
-  fillQuadCam(sPt(-50, 34, 0.4), sPt(-50, -34, 0.4), sPt(50, -34, 0.4), sPt(50, 34, 0.4), horizonY, focal, 'rgba(0,0,0,0.5)');
+  const w = 31;
+  const lenBack = 46;
+  const lenFront = 46;
 
-  // Single solid box
-  const boxColors = { front: body, back: body, left: body, right: body, top: body };
-  drawComicBox(bot.x, bot.y, ch, sh, nx, ny, -48, 48, -30, 30, 0, 36, boxColors, cosH, sinH, horizonY, focal, inkW);
+  // Lower chassis / hood / trunk deck (z = 8..25)
+  const c = {
+    bBL: pt(-lenBack, w, 8),    bBR: pt(-lenBack, -w, 8),
+    bFL: pt(lenFront, w, 8),     bFR: pt(lenFront, -w, 8),
+    tBL: pt(-lenBack, w, 25),   tBR: pt(-lenBack, -w, 25),
+    tFL: pt(lenFront, w, 24),   tFR: pt(lenFront, -w, 24),
+    // Cabin greenhouse (shaved roof)
+    rBL: pt(-24, w * 0.82, 43), rBR: pt(-24, -w * 0.82, 43),
+    rFL: pt(12, w * 0.78, 43),  rFR: pt(12, -w * 0.78, 43),
+    // Windshield base & rear glass base
+    wFL: pt(24, w * 0.88, 25),  wFR: pt(24, -w * 0.88, 25),
+    wBL: pt(-36, w * 0.88, 25), wBR: pt(-36, -w * 0.88, 25)
+  };
+  if (!c.bBL || !c.bBR || !c.bFL || !c.bFR) return;
+
+  // Wheels (dark tires)
+  const wheelSpec = [
+    [-28, w + 3], [-28, -w - 3], [26, w + 3], [26, -w - 3]
+  ];
+  for (const [wa, wr] of wheelSpec) {
+    const p1 = pt(wa - 9, wr, 0);
+    const p2 = pt(wa + 9, wr, 0);
+    const p3 = pt(wa + 9, wr, 16);
+    const p4 = pt(wa - 9, wr, 16);
+    fillQuad(p1, p2, p3, p4, '#181c22');
+  }
+
+  const rivalColor = (typeof raceMode !== 'undefined' && raceMode === 'player' && typeof CARS !== 'undefined' && CARS[p2CarIdx])
+    ? CARS[p2CarIdx].body
+    : '#ffd600';
+  const rivalRoof = (typeof raceMode !== 'undefined' && raceMode === 'player' && typeof CARS !== 'undefined' && CARS[p2CarIdx])
+    ? CARS[p2CarIdx].accent
+    : '#ffee58';
+
+  // Lower body sides & rear & front
+  fillQuad(c.bBL, c.bBR, c.tBR, c.tBL, rivalColor, 'rgba(0,0,0,0.45)');
+  fillQuad(c.bFL, c.bFR, c.tFR, c.tFL, rivalColor, 'rgba(0,0,0,0.45)');
+  fillQuad(c.bBL, c.bFL, c.tFL, c.tBL, rivalColor, 'rgba(0,0,0,0.35)');
+  fillQuad(c.bBR, c.bFR, c.tFR, c.tBR, rivalColor, 'rgba(0,0,0,0.35)');
+  fillQuad(c.tBL, c.tBR, c.tFR, c.tFL, rivalColor);
+
+  // Cabin glass & roof
+  if (c.rBL && c.rBR && c.rFL && c.rFR && c.wFL && c.wFR && c.wBL && c.wBR) {
+    fillQuad(c.wFL, c.wFR, c.rFR, c.rFL, '#263847', 'rgba(0,0,0,0.4)');
+    fillQuad(c.wBL, c.wBR, c.rBR, c.rBL, '#1e2c38', 'rgba(0,0,0,0.4)');
+    fillQuad(c.wBL, c.wFL, c.rFL, c.rBL, '#2d4254');
+    fillQuad(c.wBR, c.wFR, c.rFR, c.rBR, '#223240');
+    fillQuad(c.rBL, c.rBR, c.rFR, c.rFL, rivalRoof, 'rgba(0,0,0,0.35)');
+  }
+
+  // Taillights & brake glow
+  const tl1 = pt(-lenBack - 0.5, w * 0.78, 13);
+  const tl2 = pt(-lenBack - 0.5, -w * 0.78, 13);
+  const tl3 = pt(-lenBack - 0.5, -w * 0.78, 21);
+  const tl4 = pt(-lenBack - 0.5, w * 0.78, 21);
+  fillQuad(tl1, tl2, tl3, tl4, bot.braking ? '#ff1744' : '#b71c1c');
 }
 
 function drawStartFinishBillboard(cosH, sinH, horizonY, focal) {
