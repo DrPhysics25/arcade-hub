@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>F1 Cockpit 3D GP v41</title>
+<title>F1 Cockpit 3D GP v42</title>
 <style>
   * {
     box-sizing: border-box;
@@ -1450,7 +1450,7 @@ function drawYellowSedanRival(cosH, sinH, horizonY, focal) {
   const dx = bot.x - player.x;
   const dy = bot.y - player.y;
   const fwd = dx * cosH + dy * sinH;
-  if (fwd <= 24 || fwd > 2200) return;
+  if (fwd <= 24 || fwd > 4800) return;
 
   const ch = Math.cos(bot.heading);
   const sh = Math.sin(bot.heading);
@@ -1528,28 +1528,33 @@ function drawStartFinishBillboard(cosH, sinH, horizonY, focal) {
   const dx = m.x - player.x;
   const dy = m.y - player.y;
   const fwd = dx * cosH + dy * sinH;
-  if (fwd <= 16 || fwd > 2400) return;
+  if (fwd <= 16 || fwd > 4800) return;
+
+  // Occlude billboard if player is behind/outside the track wall relative to the gantry
+  const latFromBoard = Math.abs((player.x - m.x) * m.nx + (player.y - m.y) * m.ny);
+  if (latFromBoard > TRACK_HALF_WIDTH + CURB_WIDTH + GRASS_RUNOFF + 18) return;
+
+  // Check if the gantry normal faces away from the camera (backface cull)
+  const boardFacingDot = m.ux * dx + m.ny * dy;
+  const isMirroredView = (m.ux * cosH + m.uy * sinH) < 0;
 
   const span = TRACK_HALF_WIDTH + CURB_WIDTH + 10;
   const beamW = 14;
   const boardBot = 128;
   const boardTop = 178;
 
-  // Left support beam
   const lB1 = project3D(m.x + m.nx * (span + beamW), m.y + m.ny * (span + beamW), 0, cosH, sinH, horizonY, focal);
   const lB2 = project3D(m.x + m.nx * span, m.y + m.ny * span, 0, cosH, sinH, horizonY, focal);
   const lT2 = project3D(m.x + m.nx * span, m.y + m.ny * span, boardTop + 6, cosH, sinH, horizonY, focal);
   const lT1 = project3D(m.x + m.nx * (span + beamW), m.y + m.ny * (span + beamW), boardTop + 6, cosH, sinH, horizonY, focal);
   fillQuad(lB1, lB2, lT2, lT1, '#cfd8dc', '#455a64');
 
-  // Right support beam
   const rB1 = project3D(m.x - m.nx * span, m.y - m.ny * span, 0, cosH, sinH, horizonY, focal);
   const rB2 = project3D(m.x - m.nx * (span + beamW), m.y - m.ny * (span + beamW), 0, cosH, sinH, horizonY, focal);
   const rT2 = project3D(m.x - m.nx * (span + beamW), m.y - m.ny * (span + beamW), boardTop + 6, cosH, sinH, horizonY, focal);
   const rT1 = project3D(m.x - m.nx * span, m.y - m.ny * span, boardTop + 6, cosH, sinH, horizonY, focal);
   fillQuad(rB1, rB2, rT2, rT1, '#cfd8dc', '#455a64');
 
-  // Overhead billboard face
   const pBL = project3D(m.x + m.nx * (span + beamW), m.y + m.ny * (span + beamW), boardBot, cosH, sinH, horizonY, focal);
   const pBR = project3D(m.x - m.nx * (span + beamW), m.y - m.ny * (span + beamW), boardBot, cosH, sinH, horizonY, focal);
   const pTR = project3D(m.x - m.nx * (span + beamW), m.y - m.ny * (span + beamW), boardTop, cosH, sinH, horizonY, focal);
@@ -1557,7 +1562,6 @@ function drawStartFinishBillboard(cosH, sinH, horizonY, focal) {
   if (!pBL || !pBR || !pTR || !pTL) return;
   fillQuad(pBL, pBR, pTR, pTL, '#11161d', '#ffd600');
 
-  // START/FINISH text centered on the billboard
   const cx = (pBL.x + pBR.x + pTR.x + pTL.x) * 0.25;
   const cy = (pBL.y + pBR.y + pTR.y + pTL.y) * 0.25;
   const boardPxW = Math.hypot(pBR.x - pBL.x, pBR.y - pBL.y);
@@ -1565,7 +1569,10 @@ function drawStartFinishBillboard(cosH, sinH, horizonY, focal) {
   if (boardPxW > 38 && boardPxH > 8) {
     ctx.save();
     ctx.translate(cx, cy);
-    const angle = Math.atan2(pBR.y - pBL.y, pBR.x - pBL.x);
+    let angle = Math.atan2(pBR.y - pBL.y, pBR.x - pBL.x);
+    if (pBR.x < pBL.x) {
+      angle = Math.atan2(pBL.y - pBR.y, pBL.x - pBR.x);
+    }
     ctx.rotate(angle);
     const fontSize = Math.max(9, Math.min(40, boardPxH * 0.56));
     ctx.font = `900 italic ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
@@ -1842,13 +1849,40 @@ function renderCockpitScene() {
   ctx.fillStyle = activeTrack.ground;
   ctx.fillRect(0, horizonY, W, H - horizonY);
 
+  // Distant Horizons-style LOD pass: low-detail distant circuit silhouette up to 14000 units
+  const farPts = [];
+  for (let i = 0; i < N; i += 6) {
+    const fm = trackMeta[i];
+    const fdx = fm.x - player.x;
+    const fdy = fm.y - player.y;
+    const ffwd = fdx * cosH + fdy * sinH;
+    if (ffwd > 1600 && ffwd < 14500) {
+      const pL = project3D(fm.roadLX, fm.roadLY, 0, cosH, sinH, horizonY, focal);
+      const pR = project3D(fm.roadRX, fm.roadRY, 0, cosH, sinH, horizonY, focal);
+      if (pL && pR) farPts.push({ ffwd, pL, pR });
+    }
+  }
+  farPts.sort((a, b) => b.ffwd - a.ffwd);
+  for (let k = 0; k < farPts.length - 1; k++) {
+    const a = farPts[k], b = farPts[k + 1];
+    const fogAlpha = Math.max(0.06, Math.min(0.45, 1 - (a.ffwd - 1600) / 12900));
+    ctx.fillStyle = `rgba(58, 68, 82, ${fogAlpha.toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(a.pL.x, a.pL.y);
+    ctx.lineTo(a.pR.x, a.pR.y);
+    ctx.lineTo(b.pR.x, b.pR.y);
+    ctx.lineTo(b.pL.x, b.pL.y);
+    ctx.closePath();
+    ctx.fill();
+  }
+
   const visible = [];
   for (let i = 0; i < N; i++) {
     const m = trackMeta[i];
     const dx = m.x - player.x;
     const dy = m.y - player.y;
     const fwd = dx * cosH + dy * sinH;
-    if (fwd > -260 && fwd < 2250) {
+    if (fwd > -260 && fwd < 5200) {
       visible.push({ i, fwd, m });
     }
   }
@@ -1924,7 +1958,7 @@ function renderCockpitScene() {
 
   }
   // Always draw opponent car cleanly on top of the road layer (zero road flicker!)
-  if (botFwd > 24 && botFwd < 2200) {
+  if (botFwd > 24 && botFwd < 4800) {
     drawYellowSedanRival(cosH, sinH, horizonY, focal);
   }
 
